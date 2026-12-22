@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>my.t Dashboard — interactive mockup</title>
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="style.css">
+<script>
+  // 1.9: switch to TV mode before the first paint. Otherwise a cold start (e.g. the first Home press after a
+  // restart) briefly shows the browser preview with the on-screen remote before app.js runs.
+  (function () {
+    var tvApp = !!window.MytTv;
+    if (tvApp || /[?&]tv(=|&|$)/.test(location.search)) document.documentElement.classList.add('tvmode');
+    // 2.1: the TV app draws the red background natively, so the page stays transparent over it.
+    if (tvApp && window.MytTv.setNativeBackground) document.documentElement.classList.add('nativebg');
+    if (tvApp) document.querySelector('meta[name=viewport]')
+      .setAttribute('content', 'width=1920, initial-scale=0.5, minimum-scale=0.5, maximum-scale=0.5, user-scalable=no');
+  })();
+</script>
+</head>
+<body>
+<header class="bar">
+  <span class="badge">Interactive mockup · No TV connection</span>
+  <span class="bar-title">my.t Dashboard prototype</span>
+  <button id="fullscreen" class="bar-btn" type="button">⛶ Fullscreen preview</button>
+</header>
+
+<main class="layout">
+  <!-- TV canvas: everything inside #tv is "on the TV" -->
+  <section id="stage" class="stage" aria-label="TV preview">
+    <div id="tv" class="tv" role="application" aria-roledescription="TV interface">
+
+      <!-- Wallpaper behind every screen (default: assets/backgrounds/liquid-blue.webp; Design tweaks › Background) -->
+      <div class="wallpaper" data-wallpaper aria-hidden="true"></div>
+
+      <!-- The dashboard (the Home screen) -->
+      <div class="screen dash" data-screen="dash">
+        <!-- 2.0: the track slides up one screen to reveal the app drawer under the main row -->
+        <div class="dash-track">
+          <div class="dash-main">
+            <div class="dash-head">
+              <div class="greeting" data-greeting></div>
+              <div class="clock-line">
+                <span class="clock" data-clock></span><span class="ampm" data-ampm></span>
+                <span class="divider"></span>
+                <span class="date" data-date></span>
+              </div>
+              <!-- Stats line (from CleanYourTV): optional, Settings › Stats line chooses CPU / memory / storage -->
+              <div class="stats" data-stats hidden></div>
+            </div>
+            <div class="controls">
+              <!-- Network pill (from CleanYourTV): connection type and name; OK opens the box's network settings -->
+              <button class="pill pill-net" data-focus="dash:net" data-action="open-network"><i class="net-ico" aria-hidden="true"></i><span data-net>Ethernet</span></button>
+              <!-- Settings pill (as in CleanYourTV): OK opens the box's Settings; hold OK for the dashboard's own -->
+              <button class="pill" data-focus="dash:settings" data-action="open-system-settings">Settings</button>
+            </div>
+            <!-- Main row, centred. The selected app's name sits under its card (see .sel-name), not above the row. -->
+            <div class="dash-bottom">
+              <!-- Continue: reopens the last app opened from the dashboard. Hidden until there is one. -->
+              <button class="pill pill-cont" data-focus="dash:continue" data-action="continue" data-continue hidden>
+                <span class="cont-art" data-cont-art></span><span>Continue</span><span class="cont-name" data-cont-name></span></button>
+              <div class="row" data-row></div>
+            </div>
+            <div class="drawer-hint" aria-hidden="true"><i></i>All apps</div>
+          </div>
+          <div class="drawer">
+            <h1 class="screen-title">All apps</h1>
+            <div class="grid" data-grid></div>
+          </div>
+          <!-- One glass highlight (from CleanYourTV) that springs to the focused card or tile -->
+          <div class="glass" data-glass aria-hidden="true"></div>
+          <!-- The selected main-row app's name: follows the glass under the card; the words cross-fade -->
+          <div class="sel-name" data-sel-name aria-live="polite"><div class="sel-name-in"><span></span><span></span></div></div>
+        </div>
+      </div>
+
+      <!-- Dashboard settings: hold OK on the Settings pill. The list scrolls with the focus. -->
+      <div class="screen settings" data-screen="settings">
+        <h1 class="screen-title">Dashboard settings <small>prototype only</small></h1>
+        <div class="settings-list" data-settings-list>
+          <button class="setting" data-focus="settings:clock" data-action="toggle-clock">
+            <span class="setting-name">Clock format</span>
+            <span class="setting-value" data-value="clock"></span>
+          </button>
+          <button class="setting" data-focus="settings:sound" data-action="toggle-sound">
+            <span class="setting-name">Navigation sound</span>
+            <span class="setting-value" data-value="sound"></span>
+          </button>
+          <button class="setting" data-focus="settings:greet" data-action="toggle-greet">
+            <span class="setting-name">Greeting name</span>
+            <span class="setting-value" data-value="greet"></span>
+          </button>
+          <button class="setting" data-focus="settings:stats" data-action="open-stats">
+            <span class="setting-name">Stats line</span>
+            <span class="setting-value" data-value="stats"></span>
+          </button>
+          <button class="setting" data-focus="settings:wall" data-action="toggle-wall">
+            <span class="setting-name">Wallpaper</span>
+            <span class="setting-value" data-value="wall"></span>
+          </button>
+          <button class="setting" data-focus="settings:frost" data-action="toggle-frost">
+            <span class="setting-name">Frosted glass</span>
+            <span class="setting-value" data-value="frost"></span>
+          </button>
+          <button class="setting" data-focus="settings:motion" data-action="toggle-motion">
+            <span class="setting-name">Reduced motion</span>
+            <span class="setting-value" data-value="motion"></span>
+          </button>
+          <button class="setting" data-focus="settings:cols" data-action="toggle-cols">
+            <span class="setting-name">All apps: tiles per row</span>
+            <span class="setting-value" data-value="cols"></span>
+          </button>
+          <button class="setting" data-focus="settings:order" data-action="reorder">
+            <span class="setting-name">Main row order</span>
+            <span class="setting-value">Move cards ›</span>
+          </button>
+          <button class="setting" data-focus="settings:home" data-action="toggle-home">
+            <span class="setting-name">Use as Home screen</span>
+            <span class="setting-value" data-value="home">Off</span>
+          </button>
+          <button class="setting" data-focus="settings:library" data-action="open-library">
+            <span class="setting-name">App library</span>
+            <span class="setting-value" data-value="library">Open ›</span>
+          </button>
+          <button class="setting" data-focus="settings:system" data-action="open-system-settings">
+            <span class="setting-name">System settings</span>
+            <span class="setting-value">Open ›</span>
+          </button>
+        </div>
+        <i class="more-hint" data-more aria-hidden="true"></i>
+        <p class="hint">These change this dashboard only. System settings opens the box's own Settings.</p>
+      </div>
+
+      <!-- Dashboard settings › Stats line: on/off, and which stats to show -->
+      <div class="screen settings" data-screen="stats">
+        <h1 class="screen-title">Stats line</h1>
+        <div class="settings-list">
+          <button class="setting" data-focus="stats:on" data-action="stat:on"><span class="setting-name">Show under the clock</span><span class="setting-value" data-value="stat-on"></span></button>
+          <button class="setting" data-focus="stats:cpu" data-action="stat:cpu"><span class="setting-name"><i class="sico sico-cpu"></i>CPU</span><span class="setting-value" data-value="stat-cpu"></span></button>
+          <button class="setting" data-focus="stats:mem" data-action="stat:mem"><span class="setting-name"><i class="sico sico-mem"></i>Free memory</span><span class="setting-value" data-value="stat-mem"></span></button>
+          <button class="setting" data-focus="stats:storage" data-action="stat:storage"><span class="setting-name"><i class="sico sico-storage"></i>Free storage</span><span class="setting-value" data-value="stat-storage"></span></button>
+        </div>
+        <p class="hint">Refreshes every few seconds, only while the dashboard is on screen · Back returns</p>
+      </div>
+
+      <!-- App library (from CleanYourTV): every installed app. OK puts a removed app back in All apps, or removes one. -->
+      <div class="screen settings library" data-screen="library">
+        <h1 class="screen-title">App library</h1>
+        <div class="grid" data-library></div>
+        <p class="hint">OK adds an app back to All apps, or removes it · Back returns</p>
+      </div>
+
+      <!-- Placeholder for third-party apps -->
+      <div class="screen app" data-screen="app">
+        <div class="app-card">
+          <div class="app-logo" data-app-logo></div>
+          <h1 data-app-name></h1>
+          <p>Placeholder screen · No real service is loaded</p>
+          <button class="pill pill-lg" data-focus="app:back" data-action="back">Back</button>
+        </div>
+      </div>
+
+      <!-- Demo live-TV player -->
+      <div class="screen player" data-screen="player">
+        <div class="demo-tag">DEMO PLAYER · fictional channels · no real stream</div>
+        <div class="picture" data-picture>
+          <div class="picture-num" data-ch-num></div>
+          <div class="picture-name" data-ch-name></div>
+        </div>
+        <div class="osd" data-osd>
+          <div class="osd-ch"><span data-osd-num></span><span data-osd-name></span></div>
+          <div class="osd-now"><b>Now</b> <span data-osd-now></span></div>
+          <div class="progress"><i data-osd-progress></i></div>
+          <div class="osd-next"><b>Next</b> <span data-osd-next></span></div>
+          <div class="osd-keys">▲▼ channel · OK guide · Back exit</div>
+        </div>
+        <div class="guide" data-guide hidden>
+          <h2>Guide <small>demo</small></h2>
+          <ol class="guide-list" data-guide-list></ol>
+          <p class="guide-keys">▲▼ select · OK tune · Back close guide</p>
+        </div>
+      </div>
+
+      <!-- Context menu: hold OK on an app (main row card or All apps tile). Right-click in the preview. -->
+      <div class="ctx" data-ctx hidden>
+        <div class="ctx-panel">
+          <div class="ctx-head"><span class="ctx-art" data-ctx-art></span><span class="ctx-name" data-ctx-name></span></div>
+          <div class="ctx-list" data-ctx-list></div>
+        </div>
+      </div>
+
+      <div class="toast" data-toast hidden></div>
+    </div>
+  </section>
+
+  <!-- Outside the TV: remote and instructions -->
+  <aside class="side">
+    <!-- On-screen remote: the top half of the box's real my.t remote (photo 2026-11-12); the logo, number pad,
+         TV Guide, play/pause and menu rows are left out. Keys the dashboard doesn't use (power, Assistant, colours,
+         volume) only show a note, as on the TV they go to the box. -->
+    <div class="remote-wrap">
+    <div class="remote" aria-label="On-screen remote">
+      <div class="r-row">
+        <button class="rk rk-power" data-key="power" title="Power (box)"><svg viewBox="0 0 24 24"><path d="M12 3v8M7.1 6.6a7 7 0 1 0 9.8 0"/></svg></button>
+        <span class="r-mic"></span>
+        <button class="rk rk-assist" data-key="assistant" title="Google Assistant (box)"><i></i><i></i><i></i><i></i></button>
+      </div>
+      <div class="r-row r-colors">
+        <button class="rk rk-c" data-key="red" title="Red" style="--c:#d6343a"></button>
+        <button class="rk rk-c" data-key="blue" title="Blue" style="--c:#2d84d8"></button>
+        <button class="rk rk-c" data-key="yellow" title="Yellow" style="--c:#f2c230"></button>
+        <button class="rk rk-c" data-key="green" title="Green" style="--c:#3aa655"></button>
+      </div>
+      <div class="r-row">
+        <button class="rk" data-key="back" title="Back (Esc / Backspace)"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+        <button class="rk rk-myt" data-key="myt" title="my.t (T)">my.t</button>
+      </div>
+      <div class="r-dpad">
+        <button class="r-arrow up" data-key="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="r-arrow left" data-key="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="r-ok" data-key="ok" title="OK (Enter) · hold for the app menu">OK</button>
+        <button class="r-arrow right" data-key="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="r-arrow down" data-key="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+      <div class="r-row r-three">
+        <button class="rk" data-key="voldown" title="Volume down (box)"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 10.5a2.5 2.5 0 0 1 0 3"/></svg></button>
+        <button class="rk r-low" data-key="home" title="Home (H)"><svg viewBox="0 0 24 24"><path d="M4 11.5L12 6l8 5.5V18H4z"/></svg></button>
+        <button class="rk" data-key="volup" title="Volume up (box)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15 10a3 3 0 0 1 0 4M17.5 7.5a6.5 6.5 0 0 1 0 9M20 5.5a9.5 9.5 0 0 1 0 13"/></svg></button>
+      </div>
+    </div>
+    </div>
+
+    <!-- Background picker (preview only). The design sliders were baked into style.css (:root) on 2026-11-13. -->
+    <div class="sounds tweaks">
+      <h2>Background <small>preview only</small></h2>
+      <div class="tweak wall-pick">
+        <div class="tuner-head">Background image <span data-wall-name></span></div>
+        <div class="tuner-actions">
+          <label class="sbtn sbtn-sm wall-upload">Upload image…<input type="file" accept="image/*" data-wall-file hidden></label>
+          <button class="sbtn sbtn-sm" data-wall="default" type="button">Liquid blue</button>
+          <button class="sbtn sbtn-sm" data-wall="glow" type="button">Red glow</button>
+        </div>
+      </div>
+      <p class="tuner-note">Saved in this browser only. The TV uses Liquid blue.</p>
+    </div>
+
+    <div class="help">
+      <h2>Keyboard</h2>
+      <dl>
+        <dt>← ↑ → ↓</dt><dd>Move focus</dd>
+        <dt>Enter / Space</dt><dd>OK (select)</dd>
+        <dt>Esc / Backspace</dt><dd>Back</dd>
+        <dt>H</dt><dd>Home → dashboard main row</dd>
+        <dt>T</dt><dd>my.t button → demo live TV from anywhere</dd>
+      </dl>
+      <p>Mouse and touch: click any tile, button or remote key.</p>
+      <p class="note">This checks design and navigation only. It says nothing about Android performance, remote compatibility or live-TV reliability. In fullscreen, Esc exits fullscreen (browser rule), so use Backspace for Back there.</p>
+    </div>
+  </aside>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

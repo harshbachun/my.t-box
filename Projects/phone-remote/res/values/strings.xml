@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">my.t Remote</string>
+    <string name="address">TV address</string>
+    <string name="address_help">The box\'s address on your home network.</string>
+    <string name="add_widget">Add widget</string>
+    <string name="s_connecting">Connecting to the box…</string>
+    <string name="s_ready">Connected</string>
+    <string name="s_approve">Look at the TV: tick “Always allow”, then choose OK.\nRefused it? Tap here to ask again</string>
+    <string name="s_unreachable">Can\'t reach the box at %1$s.\nIs it on, and is this phone on the home Wi-Fi? Tap to retry</string>
+    <string name="s_notpaired">Not paired with the box yet. Tap to pair</string>
+    <string name="s_noanswer">The box didn\'t answer. Tap to retry</string>
+    <string name="w_pair">Open app to pair</string>
+    <string name="w_unreachable">Can\'t reach the TV</string>
+    <string name="w_noanswer">TV didn\'t answer</string>
+    <string name="k_power">Power</string>
+    <string name="k_assist">Assistant</string>
+    <string name="k_red">Red</string>
+    <string name="k_blue">Blue</string>
+    <string name="k_yellow">Yellow</string>
+    <string name="k_green">Green</string>
+    <string name="k_back">Back</string>
+    <string name="k_myt">my.t live TV</string>
+    <string name="k_up">Up</string>
+    <string name="k_left">Left</string>
+    <string name="k_ok">OK</string>
+    <string name="k_right">Right</string>
+    <string name="k_down">Down</string>
+    <string name="k_voldown">Volume down</string>
+    <string name="k_home">Home</string>
+    <string name="k_volup">Volume up</string>
+</resources>

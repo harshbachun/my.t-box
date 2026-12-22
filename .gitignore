@@ -1,0 +1,10 @@
+build/
+build-*/
+dist/
+*.apk
+*.idsig
+*.keystore
+*.jks
+__pycache__/
+# Logos taken from the apps themselves; not ours to publish
+Projects/*/assets/apps/

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  my.t Dashboard 3 (package mu.harsh.myt.mockup, kept so it updates 2.x in place): a native Android TV dashboard.
+  Deliberately:
+  - the HOME category exists ONLY on the activity-alias .HomeEntry, which ships DISABLED (android:enabled="false").
+    Installing this app never changes Home. Never rename the alias: "Always" for Home is tied to its name.
+  - one permission only: ACCESS_NETWORK_STATE ("normal", no prompt), so the network pill can say Ethernet / Wi-Fi.
+    No INTERNET.
+  - no services, receivers, providers or boot hooks
+  - only the arrows, OK and Back are handled; Home, my.t and all other remote keys are left to the system
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="mu.harsh.myt.mockup"
+    android:versionCode="22"
+    android:versionName="3.1">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="26" />
+
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@drawable/icon"
+        android:banner="@drawable/banner"
+        android:allowBackup="false"
+        android:supportsRtl="false"
+        android:hardwareAccelerated="true"
+        android:theme="@style/Dash">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Home screen entry: OFF by default. See the comment at the top. -->
+        <activity-alias
+            android:name=".HomeEntry"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

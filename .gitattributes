@@ -1,0 +1,2 @@
+# Runs in the TV box's shell: Windows line endings would break it
+*.sh text eol=lf
