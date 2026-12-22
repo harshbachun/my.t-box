@@ -1,4 +1,4 @@
-# my.t box dashboard and remote
+# my.t box
 
 A home screen for the my.t Android TV box (HE2704, Android 8), and a phone remote for it. A personal project, not affiliated with Mauritius Telecom, Google, Netflix or Apple; their names belong to them.
 
