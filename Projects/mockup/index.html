@@ -32,7 +32,7 @@
     <div id="tv" class="tv" role="application" aria-roledescription="TV interface">
 
       <!-- Wallpaper behind every screen (default: assets/backgrounds/liquid-blue.webp; Design tweaks › Background) -->
-      <div class="wallpaper" data-wallpaper aria-hidden="true"></div>
+      <div class="wallpaper" aria-hidden="true"><i data-wallpaper></i></div>
 
       <!-- The dashboard (the Home screen) -->
       <div class="screen dash" data-screen="dash">
@@ -51,9 +51,11 @@
             </div>
             <div class="controls">
               <!-- Network pill (from CleanYourTV): connection type and name; OK opens the box's network settings -->
-              <button class="pill pill-net" data-focus="dash:net" data-action="open-network"><i class="net-ico" aria-hidden="true"></i><span data-net>Ethernet</span></button>
+              <button class="pill pill-net" data-focus="dash:net" data-action="open-network"><i class="net-ico" data-net-ico aria-hidden="true"></i><span data-net>Ethernet</span></button>
               <!-- Settings pill (as in CleanYourTV): OK opens the box's Settings; hold OK for the dashboard's own -->
               <button class="pill" data-focus="dash:settings" data-action="open-system-settings">Settings</button>
+              <!-- Opens the control center (glass tiles over the blurred home screen) -->
+              <button class="pill pill-ctl" data-focus="dash:ctl" data-action="open-ctl" aria-label="Control center" data-ctl-btn></button>
             </div>
             <!-- Main row, centred. The selected app's name sits under its card (see .sel-name), not above the row. -->
             <div class="dash-bottom">
@@ -62,7 +64,7 @@
                 <span class="cont-art" data-cont-art></span><span>Continue</span><span class="cont-name" data-cont-name></span></button>
               <div class="row" data-row></div>
             </div>
-            <div class="drawer-hint" aria-hidden="true"><i></i>All apps</div>
+            <div class="drawer-hint" aria-hidden="true"><i data-ico="down"></i></div>
           </div>
           <div class="drawer">
             <h1 class="screen-title">All apps</h1>
@@ -75,73 +77,54 @@
         </div>
       </div>
 
-      <!-- Dashboard settings: hold OK on the Settings pill. The list scrolls with the focus. -->
-      <div class="screen settings" data-screen="settings">
-        <h1 class="screen-title">Dashboard settings <small>prototype only</small></h1>
-        <div class="settings-list" data-settings-list>
-          <button class="setting" data-focus="settings:clock" data-action="toggle-clock">
-            <span class="setting-name">Clock format</span>
-            <span class="setting-value" data-value="clock"></span>
-          </button>
-          <button class="setting" data-focus="settings:sound" data-action="toggle-sound">
-            <span class="setting-name">Navigation sound</span>
-            <span class="setting-value" data-value="sound"></span>
-          </button>
-          <button class="setting" data-focus="settings:greet" data-action="toggle-greet">
-            <span class="setting-name">Greeting name</span>
-            <span class="setting-value" data-value="greet"></span>
-          </button>
-          <button class="setting" data-focus="settings:stats" data-action="open-stats">
-            <span class="setting-name">Stats line</span>
-            <span class="setting-value" data-value="stats"></span>
-          </button>
-          <button class="setting" data-focus="settings:wall" data-action="toggle-wall">
-            <span class="setting-name">Wallpaper</span>
-            <span class="setting-value" data-value="wall"></span>
-          </button>
-          <button class="setting" data-focus="settings:frost" data-action="toggle-frost">
-            <span class="setting-name">Frosted glass</span>
-            <span class="setting-value" data-value="frost"></span>
-          </button>
-          <button class="setting" data-focus="settings:motion" data-action="toggle-motion">
-            <span class="setting-name">Reduced motion</span>
-            <span class="setting-value" data-value="motion"></span>
-          </button>
-          <button class="setting" data-focus="settings:cols" data-action="toggle-cols">
-            <span class="setting-name">All apps: tiles per row</span>
-            <span class="setting-value" data-value="cols"></span>
-          </button>
-          <button class="setting" data-focus="settings:order" data-action="reorder">
-            <span class="setting-name">Main row order</span>
-            <span class="setting-value">Move cards ›</span>
-          </button>
-          <button class="setting" data-focus="settings:home" data-action="toggle-home">
-            <span class="setting-name">Use as Home screen</span>
-            <span class="setting-value" data-value="home">Off</span>
-          </button>
-          <button class="setting" data-focus="settings:library" data-action="open-library">
-            <span class="setting-name">App library</span>
-            <span class="setting-value" data-value="library">Open ›</span>
-          </button>
-          <button class="setting" data-focus="settings:system" data-action="open-system-settings">
-            <span class="setting-name">System settings</span>
-            <span class="setting-value">Open ›</span>
-          </button>
+      <!-- Dashboard settings: hold OK on the Settings pill. Material 3 Expressive: joined cards in groups, coloured from the
+           wallpaper (palette() in app.js). The left side explains the focused setting; the list scrolls with the focus. -->
+      <div class="screen settings m3" data-screen="settings">
+        <div class="m3-side"><h1>Dashboard settings</h1><p data-info="settings"></p></div>
+        <div class="m3-list" data-settings-list>
+          <div class="m3-group">
+            <h2>General</h2>
+            <button class="m3-row" data-focus="settings:clock" data-action="toggle-clock"><i class="m3-ico" data-ico="clock"></i><span class="m3-text"><span>Clock format</span><small data-value="clock"></small></span></button>
+            <button class="m3-row" data-focus="settings:sound" data-action="toggle-sound"><i class="m3-ico" data-ico="note"></i><span class="m3-text"><span>Navigation sound</span></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+            <button class="m3-row" data-focus="settings:greet" data-action="toggle-greet"><i class="m3-ico" data-ico="greet"></i><span class="m3-text"><span>Greeting name</span><small data-value="greet"></small></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+            <button class="m3-row" data-focus="settings:stats" data-action="open-stats"><i class="m3-ico" data-ico="stats"></i><span class="m3-text"><span>Stats line</span><small data-value="stats"></small></span><i class="m3-next" data-ico="next"></i></button>
+          </div>
+          <div class="m3-group">
+            <h2>Look</h2>
+            <button class="m3-row" data-focus="settings:wall" data-action="toggle-wall"><i class="m3-ico" data-ico="wall"></i><span class="m3-text"><span>Wallpaper</span><small data-value="wall"></small></span></button>
+            <button class="m3-row" data-focus="settings:frost" data-action="toggle-frost"><i class="m3-ico" data-ico="frost"></i><span class="m3-text"><span>Frosted glass</span></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+            <button class="m3-row" data-focus="settings:motion" data-action="toggle-motion"><i class="m3-ico" data-ico="motion"></i><span class="m3-text"><span>Reduced motion</span></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+          </div>
+          <div class="m3-group">
+            <h2>Apps and Home</h2>
+            <button class="m3-row" data-focus="settings:cols" data-action="toggle-cols"><i class="m3-ico" data-ico="cols"></i><span class="m3-text"><span>All apps: tiles per row</span><small data-value="cols"></small></span></button>
+            <button class="m3-row" data-focus="settings:order" data-action="reorder"><i class="m3-ico" data-ico="swap"></i><span class="m3-text"><span>Main row order</span><small>Move cards</small></span><i class="m3-next" data-ico="next"></i></button>
+            <button class="m3-row" data-focus="settings:home" data-action="toggle-home"><i class="m3-ico" data-ico="home"></i><span class="m3-text"><span>Use as Home screen</span></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+            <button class="m3-row" data-focus="settings:library" data-action="open-library"><i class="m3-ico" data-ico="library"></i><span class="m3-text"><span>App library</span><small data-value="library"></small></span><i class="m3-next" data-ico="next"></i></button>
+          </div>
+          <div class="m3-group">
+            <h2>This box</h2>
+            <button class="m3-row" data-focus="settings:system" data-action="open-system-settings"><i class="m3-ico" data-ico="system"></i><span class="m3-text"><span>System settings</span><small>Opens the box's own Settings</small></span><i class="m3-next" data-ico="next"></i></button>
+          </div>
         </div>
-        <i class="more-hint" data-more aria-hidden="true"></i>
-        <p class="hint">These change this dashboard only. System settings opens the box's own Settings.</p>
+        <i class="more-hint" data-more data-ico="down" aria-hidden="true"></i>
       </div>
 
       <!-- Dashboard settings › Stats line: on/off, and which stats to show -->
-      <div class="screen settings" data-screen="stats">
-        <h1 class="screen-title">Stats line</h1>
-        <div class="settings-list">
-          <button class="setting" data-focus="stats:on" data-action="stat:on"><span class="setting-name">Show under the clock</span><span class="setting-value" data-value="stat-on"></span></button>
-          <button class="setting" data-focus="stats:cpu" data-action="stat:cpu"><span class="setting-name"><i class="sico sico-cpu"></i>CPU</span><span class="setting-value" data-value="stat-cpu"></span></button>
-          <button class="setting" data-focus="stats:mem" data-action="stat:mem"><span class="setting-name"><i class="sico sico-mem"></i>Free memory</span><span class="setting-value" data-value="stat-mem"></span></button>
-          <button class="setting" data-focus="stats:storage" data-action="stat:storage"><span class="setting-name"><i class="sico sico-storage"></i>Free storage</span><span class="setting-value" data-value="stat-storage"></span></button>
+      <div class="screen settings m3" data-screen="stats">
+        <div class="m3-side"><h1>Stats line</h1><p data-info="stats"></p></div>
+        <div class="m3-list" data-stats-list>
+          <div class="m3-group">
+            <h2>Stats line</h2>
+            <button class="m3-row" data-focus="stats:on" data-action="stat:on"><i class="m3-ico" data-ico="show"></i><span class="m3-text"><span>Show under the clock</span></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+          </div>
+          <div class="m3-group">
+            <h2>What it shows</h2>
+            <button class="m3-row" data-focus="stats:cpu" data-action="stat:cpu"><i class="m3-ico" data-ico="cpu"></i><span class="m3-text"><span>CPU</span><small data-value="stat-cpu"></small></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+            <button class="m3-row" data-focus="stats:mem" data-action="stat:mem"><i class="m3-ico" data-ico="mem"></i><span class="m3-text"><span>Free memory</span></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+            <button class="m3-row" data-focus="stats:storage" data-action="stat:storage"><i class="m3-ico" data-ico="storage"></i><span class="m3-text"><span>Free storage</span></span><span class="m3-switch"><i><b data-ico="check"></b></i></span></button>
+          </div>
         </div>
-        <p class="hint">Refreshes every few seconds, only while the dashboard is on screen · Back returns</p>
       </div>
 
       <!-- App library (from CleanYourTV): every installed app. OK puts a removed app back in All apps, or removes one. -->
@@ -190,6 +173,9 @@
         </div>
       </div>
 
+      <!-- Control center: the round button next to Settings. Tiles are built in app.js (CTL). -->
+      <div class="ctl" data-ctl><div class="ctl-panel" data-ctl-panel></div></div>
+
       <div class="toast" data-toast hidden></div>
     </div>
   </section>
@@ -231,18 +217,23 @@
     </div>
     </div>
 
-    <!-- Background picker (preview only). The design sliders were baked into style.css (:root) on 2026-11-13. -->
+    <!-- Background picker (preview only). The design sliders were baked into style.css (:root) on 2026-11-13 and 2026-12-22. -->
     <div class="sounds tweaks">
-      <h2>Background <small>preview only</small></h2>
+      <h2>Wallpaper <small>adjust</small></h2>
       <div class="tweak wall-pick">
         <div class="tuner-head">Background image <span data-wall-name></span></div>
         <div class="tuner-actions">
           <label class="sbtn sbtn-sm wall-upload">Upload image…<input type="file" accept="image/*" data-wall-file hidden></label>
-          <button class="sbtn sbtn-sm" data-wall="default" type="button">Liquid blue</button>
+          <button class="sbtn sbtn-sm" data-wall="default" type="button">Le Morne</button>
+          <button class="sbtn sbtn-sm" data-wall="blue" type="button">Liquid blue</button>
           <button class="sbtn sbtn-sm" data-wall="glow" type="button">Red glow</button>
         </div>
       </div>
-      <p class="tuner-note">Saved in this browser only. The TV uses Liquid blue.</p>
+      <!-- Live until the values are baked into the TV's pictures (native/make-wall.py) -->
+      <div data-wall-sliders></div>
+      <div class="tuner-actions"><button class="sbtn sbtn-sm" type="button" data-wall-copy>Copy values</button>
+        <button class="sbtn sbtn-sm" type="button" data-wall-reset>Reset</button></div>
+      <p class="tuner-note" data-wall-note></p>
     </div>
 
     <div class="help">

@@ -4,20 +4,21 @@
 
   // ---------------------------------------------------------------- data
   // 2.0: the apps' real Android TV art, taken from the APKs installed on the box (assets/apps/).
-  // A TV banner (320x180) fills the landscape card; an app with only a square icon (Netflix) gets it centred on the card.
+  // A TV banner (320x180) fills the landscape card; an app with only a square icon gets it centred on the card.
+  // Netflix: its N alone on black, a picture of your own (left out here).
   const bannerArt = src => `<div class="card art-banner"><img src="${src}" alt=""></div>`;
   const iconArt = src => `<div class="card art-icon"><img src="${src}" alt=""></div>`;
   const letterArt = name => `<div class="card art-icon"><span class="initial">${String(name).trim().charAt(0).toUpperCase()}</span></div>`;
   // No picture file (the public repo leaves the apps' logos out): show the file name's first letter, as the TV app does.
   document.addEventListener('error', e => {
     const m = e.target.tagName === 'IMG' && /assets\/apps\/(\w)/.exec(e.target.src);
-    if (m) e.target.outerHTML = `<span class="initial">${m[1].toUpperCase()}</span>`;
+    if (m) { e.target.parentElement.classList.replace('art-banner', 'art-icon'); e.target.outerHTML = `<span class="initial">${m[1].toUpperCase()}</span>`; }
   }, true);
   const APPS = [
     // my.t: Skiptv's own TV banner (res/drawable/itv.png, its android:banner), read from the box 2026-11-13.
-    { id: 'myt', name: 'my.t Live TV', art: bannerArt('assets/apps/myt.png') },
+    { id: 'myt', name: 'my.t Live TV', art: bannerArt('assets/apps/myt-card.png') },
     { id: 'youtube', name: 'YouTube', pkg: 'com.google.android.youtube.tv', art: bannerArt('assets/apps/youtube.png') },
-    { id: 'netflix', name: 'Netflix', pkg: 'com.netflix.mediaclient', art: iconArt('assets/apps/netflix.webp') },
+    { id: 'netflix', name: 'Netflix', pkg: 'com.netflix.mediaclient', art: bannerArt('assets/apps/netflix-card.png') },
     { id: 'appletv', name: 'Apple TV', pkg: 'com.apple.atve.androidtv.appletv', art: bannerArt('assets/apps/appletv.png') },
   ];
   // Browser preview of the app drawer: the apps the box lists (2026-11-12), in the same A-Z order the TV uses.
@@ -26,7 +27,7 @@
     { label: 'Apple TV', pkg: 'com.apple.atve.androidtv.appletv', art: bannerArt('assets/apps/appletv.png'), action: 'launch:appletv' },
     { label: 'Google Play Store', pkg: 'com.android.vending', art: bannerArt('assets/apps/playstore.webp'), action: 'demo:Google Play Store' },
     { label: 'Live Channels', pkg: 'com.google.android.tv', art: bannerArt('assets/apps/livechannels.png'), action: 'demo:Live Channels' },
-    { label: 'Netflix', pkg: 'com.netflix.mediaclient', art: iconArt('assets/apps/netflix.webp'), action: 'launch:netflix' },
+    { label: 'Netflix', pkg: 'com.netflix.mediaclient', art: bannerArt('assets/apps/netflix-card.png'), action: 'launch:netflix' },
     { label: 'TrafficWatch', pkg: 'mu.mt.trafficwatchtvapp', art: letterArt('TrafficWatch'), action: 'demo:TrafficWatch' }, // its art can't be read off the box
     { label: 'YouTube', pkg: 'com.google.android.youtube.tv', art: bannerArt('assets/apps/youtube.png'), action: 'launch:youtube' },
   ];
@@ -140,7 +141,7 @@
     rowItems = pins.map(pinInfo).filter(Boolean);
     // Ring goes on the card itself (rounded) rather than the button.
     row.innerHTML = rowItems.map(a =>
-      `<button class="focusable cardwrap" data-focus="dash:card:${esc(a.id)}" data-action="${esc(a.action)}" aria-label="${esc(a.name)}" style="border-radius:var(--card-r)">${a.art}</button>`).join('');
+      `<button class="focusable cardwrap" data-focus="dash:card:${esc(a.id)}" data-action="${esc(a.action)}" aria-label="${esc(a.name)}">${a.art}</button>`).join('');
     // Fit the row on screen: 4 cards fit at full size (336 px); with more, shrink them (row width 1696, padding 2x28,
     // gaps 32). Never below 70 %; past that the row scrolls with the focus.
     const n = Math.max(1, rowItems.length);
@@ -185,13 +186,13 @@
     // The last tile opens the App library (every installed app, removed ones included).
     gridItems = [...allItems.filter(it => !(it.pkg in hidden)),
       { label: 'App library', lib: true, action: 'open-library',
-        art: '<div class="card art-lib"><span class="initial">⊞</span></div>' }];
+        art: `<div class="card art-lib">${cico('library')}</div>` }];
     appsDirty = false;
     if (pins.some(id => !APP[id])) buildRow();       // pinned apps take their art from this list
     renderContinue();                                // so does the Continue button
     grid.innerHTML = gridItems.map((it, i) =>
       `<button class="tile" data-focus="dash:app:${i}" data-action="${esc(it.action)}">
-         <span class="focusable cardwrap" style="border-radius:var(--card-r)">${it.art}</span><span class="tile-label">${esc(it.label)}</span></button>`).join('')
+         <span class="focusable cardwrap">${it.art}</span><span class="tile-label">${esc(it.label)}</span></button>`).join('')
       || '<p class="hint" style="position:static">No apps found</p>';
     if (cur < 0) return;                             // drawer closed: focus stays on the main row
     if (!gridItems.length) { state.focus.dash = state.lastCard; return; }
@@ -207,6 +208,29 @@
   // "Use as Home screen" exists only inside the TV app (it switches the app's own HOME entry).
   const SETTINGS_LIST = ['clock', 'sound', 'greet', 'stats', 'wall', 'frost', 'motion', 'cols', 'order',
     ...(TVAPP ? ['home'] : []), 'library', 'system'];
+  // What the left side of the page says about the focused setting (the same words are in the TV app's Dash.java)
+  const INFO = {
+    settings: {
+      clock: 'Follow the box, or always show 24-hour or 12-hour time.',
+      sound: 'Soft clicks when you move around and choose something.',
+      greet: 'Shows your name in the greeting above the clock.',
+      stats: 'Free memory, free storage and CPU under the clock.',
+      wall: 'The picture behind everything. The colours of this page follow it.',
+      frost: 'Blurs the wallpaper behind the row, buttons and menus.',
+      motion: 'Things change at once instead of moving.',
+      cols: 'More tiles in a row makes each tile smaller.',
+      order: 'Pick up a card on the main row and move it.',
+      home: 'The Home button opens this dashboard. Off brings Google TV back.',
+      library: 'Every installed app. Put one back in All apps, or remove it.',
+      system: 'Network, sound, accounts and everything else on the box.',
+    },
+    stats: {
+      on: 'One small line under the clock. It refreshes only while the dashboard is on screen.',
+      cpu: 'How busy the processor is.',
+      mem: 'Memory that apps can still use.',
+      storage: 'Space left for apps and their data.',
+    },
+  };
   const STATS_LIST = ['on', 'cpu', 'mem', 'storage'];
   const homeLaunch = () => !!(TVAPP && TVAPP.isHomeLaunch && TVAPP.isHomeLaunch());
   function neighbours(key) {
@@ -220,7 +244,8 @@
       if (a === 'continue') return [null, null, 'dash:settings', state.lastCard];
       const below = contItem ? 'dash:continue' : state.lastCard;
       if (a === 'net') return [null, 'dash:settings', null, below];
-      if (a === 'settings') return ['dash:net', null, null, below];
+      if (a === 'settings') return ['dash:net', 'dash:ctl', null, below];
+      if (a === 'ctl') return ['dash:settings', null, null, below];
       if (a === 'app') {
         // Drawer grid of GRID_COLS columns: left/right stay in the row, up/down stay in the column (no diagonals).
         // Up from the top row goes back to the main row (the drawer slides away).
@@ -280,10 +305,11 @@
       } else grid.scrollTop = 0;                   // closed: next time it opens at the top
     }
     if (scr === 'settings') {                      // keep the focused row inside the scrolling settings list
-      const sl = $('[data-settings-list]'), pad = 12, t = el.offsetTop - pad, b = el.offsetTop + el.offsetHeight + pad;
+      const sl = $('[data-settings-list]'), t = el.offsetTop - (el.matches(':nth-child(2)') ? 60 : 4), b = el.offsetTop + el.offsetHeight + (el.matches(':last-child') ? 20 : 64);   // 64: the next card peeks out
       if (t < sl.scrollTop) sl.scrollTop = t; else if (b > sl.scrollTop + sl.clientHeight) sl.scrollTop = b - sl.clientHeight;
       $('[data-more]').classList.toggle('on', sl.scrollTop + sl.clientHeight < sl.scrollHeight - 1);
     }
+    if (INFO[scr]) $(`[data-info="${scr}"]`).textContent = INFO[scr][key.split(':')[1]] || '';
     if (scr === 'library') {
       const lg = $('[data-library]'), pad = 20, t = el.offsetTop - pad, b = el.offsetTop + el.offsetHeight + pad;
       if (t < lg.scrollTop) lg.scrollTop = t; else if (b > lg.scrollTop + lg.clientHeight) lg.scrollTop = b - lg.clientHeight;
@@ -332,6 +358,7 @@
     }
     const pad = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--glass-pad')) || 10;
     const w = target.offsetWidth + 2 * pad, h = target.offsetHeight + 2 * pad;
+    glassEl.style.borderRadius = `${parseFloat(getComputedStyle(target).borderRadius) + pad}px`;
     const cx = x + target.offsetWidth / 2, cy = y + target.offsetHeight / 2;
     const fresh = !glassEl.classList.contains('on');
     glassEl.classList.toggle('jump', fresh);        // appearing: no spring from the old spot
@@ -383,6 +410,7 @@
     const [verb, arg] = action.split(':');
     if (verb.startsWith('open') || verb === 'launch' || verb === 'pkg') play('select');
     switch (verb) {
+      case 'open-ctl': openCtl(); break;
       case 'open-settings': push('settings'); break;
       case 'open-library':
         refreshGrid();
@@ -450,9 +478,9 @@
       case 'toggle-frost': prefs.frost = !prefs.frost; savePrefs(); play(prefs.frost ? 'toggleOn' : 'toggleOff'); break;
       case 'toggle-motion': prefs.reducedMotion = !prefs.reducedMotion; savePrefs(); play(prefs.reducedMotion ? 'toggleOn' : 'toggleOff'); break;
       case 'toggle-cols': prefs.cols = prefs.cols >= 7 ? 4 : prefs.cols + 1; savePrefs(); appsDirty = true; play('toggleOn'); break;
-      case 'toggle-wall': {                         // Liquid blue -> Red glow (-> your upload, in the preview) -> ...
+      case 'toggle-wall': {                         // Le Morne -> Red glow -> Liquid blue (-> your upload, in the preview) -> ...
         const up = (() => { try { return localStorage.getItem(WALL_KEY + 'Upload'); } catch { return null; } })();
-        const order = ['default', 'glow', ...(up ? ['upload'] : [])];
+        const order = ['default', 'glow', 'blue', ...(up ? ['upload'] : [])];
         prefs.wall = order[(order.indexOf(prefs.wall) + 1) % order.length];
         savePrefs(); applyWallpaper(); play('toggleOn'); break;
       }
@@ -483,28 +511,28 @@
     applyPrefs();
   }
 
+  const WALL_NAMES = { default: 'Le Morne', glow: 'Red glow', blue: 'Liquid blue', upload: 'Your upload' };
   function applyPrefs() {
     $('[data-value="clock"]').textContent = prefs.clockMode === 'system' ? `Box setting (${use24() ? '24' : '12'}-hour)`
       : prefs.clockMode === '24' ? '24-hour' : '12-hour';
-    $('[data-value="sound"]').textContent = prefs.sound ? 'On' : 'Off';
-    const nHidden = Object.keys(hidden).length;
-    $('[data-value="library"]').textContent = nHidden ? `${nHidden} removed ›` : 'Open ›';
+        const nHidden = Object.keys(hidden).length;
+    $('[data-value="library"]').textContent = nHidden ? `${nHidden} removed from All apps` : 'Add or remove apps';
     const net = $('[data-net]');                      // network pill: the box's connection (TV), Ethernet in the preview
-    if (net) net.textContent = (TVAPP && TVAPP.networkLabel && TVAPP.networkLabel()) || 'Ethernet';
-    const homeVal = $('[data-value="home"]');
-    if (homeVal && TVAPP && TVAPP.homeEntryEnabled) homeVal.textContent = TVAPP.homeEntryEnabled() ? 'On' : 'Off';
-    const onOff = v => v ? 'On' : 'Off';
-    $('[data-value="greet"]').textContent = prefs.greet ? prefs.greetName : 'Off';
+    if (net) {
+      net.textContent = (TVAPP && TVAPP.networkLabel && TVAPP.networkLabel()) || 'Ethernet';
+      $('[data-net-ico]').innerHTML = cico({ 'Wi-Fi': 'wifi', Offline: 'offline' }[net.textContent] || 'eth');
+    }
+    $('[data-value="greet"]').textContent = prefs.greet ? prefs.greetName : '';
     const shown = [prefs.statCpu && 'CPU', prefs.statMem && 'Memory', prefs.statStorage && 'Storage'].filter(Boolean);
-    $('[data-value="stats"]').textContent = prefs.stats ? `${shown.join(', ') || 'Nothing chosen'} ›` : 'Off ›';
-    $('[data-value="stat-on"]').textContent = onOff(prefs.stats);
-    $('[data-value="stat-cpu"]').textContent = (!cpuSeen && statReads >= 3) ? 'Not available on this box' : onOff(prefs.statCpu);
-    $('[data-value="stat-mem"]').textContent = onOff(prefs.statMem);
-    $('[data-value="stat-storage"]').textContent = onOff(prefs.statStorage);
-    $('[data-value="wall"]').textContent = { default: 'Liquid blue', glow: 'Red glow', upload: 'Your upload' }[prefs.wall] || 'Liquid blue';
-    $('[data-value="frost"]').textContent = onOff(prefs.frost);
-    $('[data-value="motion"]').textContent = onOff(prefs.reducedMotion);
-    $('[data-value="cols"]').textContent = String(prefs.cols);
+    $('[data-value="stats"]').textContent = prefs.stats ? shown.join(', ') || 'Nothing chosen' : 'Off';
+    const noCpu = !cpuSeen && statReads >= 3;
+    $('[data-value="stat-cpu"]').textContent = noCpu ? 'Not available on this box' : '';
+    const sw = { 'settings:sound': prefs.sound, 'settings:greet': prefs.greet, 'settings:frost': prefs.frost, 'settings:motion': prefs.reducedMotion,
+      'settings:home': !!(TVAPP && TVAPP.homeEntryEnabled && TVAPP.homeEntryEnabled()),
+      'stats:on': prefs.stats, 'stats:cpu': prefs.statCpu && !noCpu, 'stats:mem': prefs.statMem, 'stats:storage': prefs.statStorage };
+    for (const k in sw) $(`[data-focus="${k}"]`)?.setAttribute('data-on', !!sw[k]);
+    $('[data-value="wall"]').textContent = WALL_NAMES[prefs.wall] || WALL_NAMES.default;
+    $('[data-value="cols"]').textContent = `${prefs.cols} per row`;
     tv.classList.toggle('frost', !!prefs.frost);
     tv.classList.toggle('reduced-motion', !!prefs.reducedMotion);
     // Tiles per row: 4 fit at full size; more shrink the tiles so the grid keeps its width (1696 px, 40 px gaps).
@@ -519,17 +547,47 @@
   // provides it (free memory via ActivityManager, free storage via StatFs; CPU where the box allows reading it).
   // Preview: sample values near what the box showed on 2026-11-12 (about 850 MB of memory free).
   let statsTimer = 0, statReads = 0, cpuSeen = !TVAPP;
-  // Your three icons (assets/icons/cpu.svg, memory.svg, storage.svg), inlined so they render in the TV's WebView too.
+  // Every icon of the dashboard: Google Material Symbols, Rounded. Change them in icon-picker/choices.json, then run apply.py.
   const ICONS = {
-    cpu: 'M9,15V9h6v6H9Zm2-2h2V11H11v2ZM9,21V19H7q-0.82,0-1.41-0.59T5,17V15H3V13H5V11H3V9H5V7Q5,6.18 5.59,5.59T7,5H9V3h2V5h2V3h2V5h2q0.82,0 1.41,0.59Q19,6.18 19,7V9h2v2H19v2h2v2H19v2q0,0.82-0.59,1.41T17,19H15v2H13V19H11v2H9Zm8-4V7H7V17H17Zm-5-5Z',
-    mem: 'M6,15H8V9H6v6Zm5,0h2V9H11v6Zm5,0h2V9H16v6ZM4,17H20V7H4V17Zm0,0V7V17Zm1,4V19H4q-0.82,0-1.41-0.59T2,17V7Q2,6.18 2.59,5.59T4,5H5V3H7V5h4V3h2V5h4V3h2V5h1q0.83,0 1.41,0.59Q22,6.18 22,7V17q0,0.82-0.59,1.41T20,19H19v2H17V19H13v2H11V19H7v2H5Z',
-    storage: 'M12,21q-3.78,0-6.39-1.16Q3,18.68 3,17V7Q3,5.35 5.64,4.17T12,3t6.36,1.17T21,7V17q0,1.68-2.61,2.84Q15.78,21 12,21ZM12,9.02q2.23,0 4.48-0.64T19,7.02Q18.73,6.3 16.49,5.65T12,5Q9.73,5 7.54,5.64T5,7.02Q5.35,7.77 7.54,8.4T12,9.02ZM12,14q1.05,0 2.03-0.1t1.86-0.29t1.67-0.46q0.79-0.27 1.44-0.63v-3q-0.65,0.35-1.44,0.63q-0.79,0.28-1.67,0.46T14.03,10.9T12,11T9.95,10.9T8.06,10.61Q7.18,10.43 6.4,10.15Q5.63,9.88 5,9.52v3q0.63,0.35 1.4,0.63q0.78,0.28 1.66,0.46T9.95,13.9T12,14Zm0,5q1.15,0 2.34-0.18t2.19-0.46t1.67-0.65q0.68-0.36 0.8-0.74V14.53q-0.65,0.35-1.44,0.63q-0.79,0.27-1.67,0.46T14.03,15.9T12,16T9.95,15.9T8.06,15.61Q7.18,15.43 6.4,15.15T5,14.53V17q0.13,0.38 0.79,0.73t1.66,0.64t2.2,0.46T12,19Z',
+    // MS begin (generated)
+    ctl: 'M638-468 468-638q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l170-170q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l170 170q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L694-468q-6 6-13 8.5t-15 2.5q-8 0-15-2.5t-13-8.5Zm-518-92v-240q0-17 11.5-28.5T160-840h240q17 0 28.5 11.5T440-800v240q0 17-11.5 28.5T400-520H160q-17 0-28.5-11.5T120-560Zm400 400v-240q0-17 11.5-28.5T560-440h240q17 0 28.5 11.5T840-400v240q0 17-11.5 28.5T800-120H560q-17 0-28.5-11.5T520-160Zm-400 0v-240q0-17 11.5-28.5T160-440h240q17 0 28.5 11.5T440-400v240q0 17-11.5 28.5T400-120H160q-17 0-28.5-11.5T120-160Zm80-440h160v-160H200v160Zm467 48 113-113-113-113-113 113 113 113Zm-67 352h160v-160H600v160Zm-400 0h160v-160H200v160Zm160-400Zm194-65ZM360-360Zm240 0Z',   // widgets
+    eth: 'M120-160v-120q0-33 23.5-56.5T200-360h40v-80q0-33 23.5-56.5T320-520h120v-80h-40q-33 0-56.5-23.5T320-680v-120q0-33 23.5-56.5T400-880h160q33 0 56.5 23.5T640-800v120q0 33-23.5 56.5T560-600h-40v80h120q33 0 56.5 23.5T720-440v80h40q33 0 56.5 23.5T840-280v120q0 33-23.5 56.5T760-80H600q-33 0-56.5-23.5T520-160v-120q0-33 23.5-56.5T600-360h40v-80H320v80h40q33 0 56.5 23.5T440-280v120q0 33-23.5 56.5T360-80H200q-33 0-56.5-23.5T120-160Zm280-520h160v-120H400v120ZM200-160h160v-120H200v120Zm400 0h160v-120H600v120ZM480-680ZM360-280Zm240 0Z',   // lan
+    wifi: 'M409-149q-29-29-29-71t29-71q29-29 71-29t71 29q29 29 29 71t-29 71q-29 29-71 29t-71-29Zm213.5-387Q690-512 745-470q20 15 20.5 39.5T748-388q-17 17-42 17.5T661-384q-38-26-84-41t-97-15q-51 0-97 15t-84 41q-20 14-45 13t-42-18q-17-18-17-42.5t20-39.5q55-42 122.5-65.5T480-560q75 0 142.5 24Zm93-223Q826-718 914-643q20 17 21 42t-17 43q-17 17-42 17.5T831-556q-72-59-161.5-91.5T480-680q-100 0-189.5 32.5T129-556q-20 16-45 15.5T42-558q-18-18-17-43t21-42q88-75 198.5-116T480-800q125 0 235.5 41Z',   // wifi
+    offline: 'M762-84 414-434q-31 7-59.5 19T301-386q-21 14-46.5 14.5T212-389q-18-18-16.5-43.5T217-473q23-17 48.5-31t52.5-26l-90-90q-26 14-50.5 29.5T130-557q-20 16-45.5 16T42-559q-18-18-17-43t21-41q22-18 45-34.5t49-30.5l-56-56q-11-11-11-28t11-28q11-11 28-11t28 11l679 679q12 12 12 28.5T819-84q-12 11-28.5 11.5T762-84Zm-353-65.5Q380-179 380-220q0-42 29-71t71-29q42 0 71 29t29 71q0 41-29 70.5T480-120q-42 0-71-29.5ZM753-395q-16 16-37.5 15.5T678-396l-10-10-10-10-96-96q-13-13-5-27t28-9q45 11 85.5 31t75.5 47q18 14 20.5 36.5T753-395Zm165-164q-17 18-42 18.5T831-556q-72-59-161.5-91.5T480-680q-21 0-40.5 1.5T400-674q-25 4-45-10.5T331-724q-4-25 11-45t40-24q24-4 48.5-5.5T480-800q125 0 235.5 41.5T914-644q20 17 21 42t-17 43Z',   // wifi_off
+    vol: 'M760-481q0-83-44-151.5T598-735q-15-7-22-21.5t-2-29.5q6-16 21.5-23t31.5 0q97 43 155 131.5T840-481q0 108-58 196.5T627-153q-16 7-31.5 0T574-176q-5-15 2-29.5t22-21.5q74-34 118-102.5T760-481ZM280-360H160q-17 0-28.5-11.5T120-400v-160q0-17 11.5-28.5T160-600h120l132-132q19-19 43.5-8.5T480-703v446q0 27-24.5 37.5T412-228L280-360Zm380-120q0 42-19 79.5T591-339q-10 6-20.5.5T560-356v-250q0-12 10.5-17.5t20.5.5q31 25 50 63t19 80ZM400-606l-86 86H200v80h114l86 86v-252ZM300-480Z',   // volume_up
+    mute: 'm720-424-76 76q-11 11-28 11t-28-11q-11-11-11-28t11-28l76-76-76-76q-11-11-11-28t11-28q11-11 28-11t28 11l76 76 76-76q11-11 28-11t28 11q11 11 11 28t-11 28l-76 76 76 76q11 11 11 28t-11 28q-11 11-28 11t-28-11l-76-76Zm-440 64H160q-17 0-28.5-11.5T120-400v-160q0-17 11.5-28.5T160-600h120l132-132q19-19 43.5-8.5T480-703v446q0 27-24.5 37.5T412-228L280-360Zm120-246-86 86H200v80h114l86 86v-252ZM300-480Z',   // no_sound
+    bt: 'M440-137v-247L284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l156 156v-247q0-18 12-29.5t28-11.5q8 0 15 3t13 9l172 172q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L536-480l144 144q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L508-108q-6 6-13 9t-15 3q-16 0-28-11.5T440-137Zm80-439 76-76-76-74v150Zm0 342 76-74-76-76v150Z',   // bluetooth
+    bton: 'M157.5-437.5Q140-455 140-480t17.5-42.5Q175-540 200-540t42.5 17.5Q260-505 260-480t-17.5 42.5Q225-420 200-420t-42.5-17.5Zm560 0Q700-455 700-480t17.5-42.5Q735-540 760-540t42.5 17.5Q820-505 820-480t-17.5 42.5Q785-420 760-420t-42.5-17.5ZM440-137v-247L284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l156 156v-247q0-18 12-29.5t28-11.5q8 0 15 3t13 9l172 172q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L536-480l144 144q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L508-108q-6 6-13 9t-15 3q-16 0-28-11.5T440-137Zm80-439 76-76-76-74v150Zm0 342 76-74-76-76v150Z',   // bluetooth_connected
+    note: 'M287-167q-47-47-47-113t47-113q47-47 113-47 23 0 42.5 5.5T480-418v-382q0-17 11.5-28.5T520-840h160q17 0 28.5 11.5T720-800v80q0 17-11.5 28.5T680-680H560v400q0 66-47 113t-113 47q-66 0-113-47Z',   // music_note
+    wall: 'M200-120q-33 0-56.5-23.5T120-200v-200q0-17 11.5-28.5T160-440q17 0 28.5 11.5T200-400v200h200q17 0 28.5 11.5T440-160q0 17-11.5 28.5T400-120H200Zm560 0H560q-17 0-28.5-11.5T520-160q0-17 11.5-28.5T560-200h200v-200q0-17 11.5-28.5T800-440q17 0 28.5 11.5T840-400v200q0 33-23.5 56.5T760-120ZM450-320l104-139q6-8 16-8t16 8l110 147q8 10 2 21t-18 11H280q-12 0-18-11t2-21l80-107q6-8 16-8t16 8l74 99ZM120-760q0-33 23.5-56.5T200-840h200q17 0 28.5 11.5T440-800q0 17-11.5 28.5T400-760H200v200q0 17-11.5 28.5T160-520q-17 0-28.5-11.5T120-560v-200Zm720 0v200q0 17-11.5 28.5T800-520q-17 0-28.5-11.5T760-560v-200H560q-17 0-28.5-11.5T520-800q0-17 11.5-28.5T560-840h200q33 0 56.5 23.5T840-760ZM577-577q-17-17-17-43t17-43q17-17 43-17t43 17q17 17 17 43t-17 43q-17 17-43 17t-43-17Z',   // wallpaper
+    dash: 'M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z',   // tune
+    cpu: 'M360-400v-160q0-17 11.5-28.5T400-600h160q17 0 28.5 11.5T600-560v160q0 17-11.5 28.5T560-360H400q-17 0-28.5-11.5T360-400Zm80-40h80v-80h-80v80Zm-80 280v-40h-80q-33 0-56.5-23.5T200-280v-80h-40q-17 0-28.5-11.5T120-400q0-17 11.5-28.5T160-440h40v-80h-40q-17 0-28.5-11.5T120-560q0-17 11.5-28.5T160-600h40v-80q0-33 23.5-56.5T280-760h80v-40q0-17 11.5-28.5T400-840q17 0 28.5 11.5T440-800v40h80v-40q0-17 11.5-28.5T560-840q17 0 28.5 11.5T600-800v40h80q33 0 56.5 23.5T760-680v80h40q17 0 28.5 11.5T840-560q0 17-11.5 28.5T800-520h-40v80h40q17 0 28.5 11.5T840-400q0 17-11.5 28.5T800-360h-40v80q0 33-23.5 56.5T680-200h-80v40q0 17-11.5 28.5T560-120q-17 0-28.5-11.5T520-160v-40h-80v40q0 17-11.5 28.5T400-120q-17 0-28.5-11.5T360-160Zm320-120v-400H280v400h400ZM480-480Z',   // memory
+    mem: 'M308.5-371.5Q320-383 320-400v-160q0-17-11.5-28.5T280-600q-17 0-28.5 11.5T240-560v160q0 17 11.5 28.5T280-360q17 0 28.5-11.5Zm200 0Q520-383 520-400v-160q0-17-11.5-28.5T480-600q-17 0-28.5 11.5T440-560v160q0 17 11.5 28.5T480-360q17 0 28.5-11.5Zm200 0Q720-383 720-400v-160q0-17-11.5-28.5T680-600q-17 0-28.5 11.5T640-560v160q0 17 11.5 28.5T680-360q17 0 28.5-11.5ZM160-280h640v-400H160v400Zm0 0v-400 400Zm0 80q-33 0-56.5-23.5T80-280v-400q0-33 23.5-56.5T160-760h40v-40q0-17 11.5-28.5T240-840q17 0 28.5 11.5T280-800v40h160v-40q0-17 11.5-28.5T480-840q17 0 28.5 11.5T520-800v40h160v-40q0-17 11.5-28.5T720-840q17 0 28.5 11.5T760-800v40h40q33 0 56.5 23.5T880-680v400q0 33-23.5 56.5T800-200h-40v40q0 17-11.5 28.5T720-120q-17 0-28.5-11.5T680-160v-40H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5T440-160v-40H280v40q0 17-11.5 28.5T240-120q-17 0-28.5-11.5T200-160v-40h-40Z',   // memory_alt
+    storage: 'M480-120q-151 0-255.5-46.5T120-280v-400q0-66 105.5-113T480-840q149 0 254.5 47T840-680v400q0 67-104.5 113.5T480-120Zm0-479q89 0 179-25.5T760-679q-11-29-100.5-55T480-760q-91 0-178.5 25.5T200-679q14 30 101.5 55T480-599Zm0 199q42 0 81-4t74.5-11.5q35.5-7.5 67-18.5t57.5-25v-120q-26 14-57.5 25t-67 18.5Q600-528 561-524t-81 4q-42 0-82-4t-75.5-11.5Q287-543 256-554t-56-25v120q25 14 56 25t66.5 18.5Q358-408 398-404t82 4Zm0 200q46 0 93.5-7t87.5-18.5q40-11.5 67-26t32-29.5v-98q-26 14-57.5 25t-67 18.5Q600-328 561-324t-81 4q-42 0-82-4t-75.5-11.5Q287-343 256-354t-56-25v99q5 15 31.5 29t66.5 25.5q40 11.5 88 18.5t94 7Z',   // database
+    open: 'M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h240q17 0 28.5 11.5T480-800q0 17-11.5 28.5T440-760H200v560h560v-240q0-17 11.5-28.5T800-480q17 0 28.5 11.5T840-440v240q0 33-23.5 56.5T760-120H200Zm560-584L416-360q-11 11-28 11t-28-11q-11-11-11-28t11-28l344-344H600q-17 0-28.5-11.5T560-800q0-17 11.5-28.5T600-840h200q17 0 28.5 11.5T840-800v200q0 17-11.5 28.5T800-560q-17 0-28.5-11.5T760-600v-104Z',   // open_in_new
+    plus: 'M640-760v280l68 68q6 6 9 13.5t3 15.5v23q0 17-11.5 28.5T680-320H520v234q0 17-11.5 28.5T480-46q-17 0-28.5-11.5T440-86v-234H280q-17 0-28.5-11.5T240-360v-23q0-8 3-15.5t9-13.5l68-68v-280q-17 0-28.5-11.5T280-800q0-17 11.5-28.5T320-840h320q17 0 28.5 11.5T680-800q0 17-11.5 28.5T640-760ZM354-400h252l-46-46v-314H400v314l-46 46Zm126 0Z',   // keep
+    minus: 'M560-760H400v87L290-783q-5-5-7.5-11t-2.5-12q0-13 9-23.5t24-10.5h327q17 0 28.5 11.5T680-800q0 16-14.5 22.5T640-760v240q0 17-11.5 28.5T600-480q-17 0-28.5-11.5T560-520v-240ZM440-80v-240H296q-25 0-40-17.5T241-377q0-11 4.5-22t14.5-21l60-60v-46L84-764q-11-11-11.5-27.5T84-820q11-11 28-11t28 11l679 679q12 12 11.5 28.5T818-84q-12 11-28 11.5T762-84L526-320h-6v240q0 17-11.5 28.5T480-40q-17 0-28.5-11.5T440-80Zm-86-320h92l-44-44-2-2-46 46Zm126-193Zm-78 149Z',   // keep_off
+    swap: 'm233-320 75 75q11 11 11 27.5T308-189q-12 12-28.5 12T251-189L108-332q-6-6-8.5-13T97-360q0-8 2.5-15t8.5-13l144-144q12-12 28-11.5t28 12.5q11 12 11.5 28T308-475l-75 75h247q17 0 28.5 11.5T520-360q0 17-11.5 28.5T480-320H233Zm494-240H480q-17 0-28.5-11.5T440-600q0-17 11.5-28.5T480-640h247l-75-75q-11-11-11-27.5t11-28.5q12-12 28.5-12t28.5 12l143 143q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L708-428q-12 12-28 11.5T652-429q-11-12-11.5-28t11.5-28l75-75Z',   // swap_horiz
+    block: 'M607-627q29 29 42.5 66t9.5 76q0 15-11 25.5T622-449q-15 0-25.5-10.5T586-485q5-26-3-50t-25-41q-17-17-41-26t-51-4q-15 0-25.5-11T430-643q0-15 10.5-25.5T466-679q38-4 75 9.5t66 42.5Zm-127-93q-19 0-37 1.5t-36 5.5q-17 3-30.5-5T358-742q-5-16 3.5-31t24.5-18q23-5 46.5-7t47.5-2q137 0 250.5 72T904-534q4 8 6 16.5t2 17.5q0 9-1.5 17.5T905-466q-18 40-44.5 75T802-327q-12 11-28 9t-26-16q-10-14-8.5-30.5T753-392q24-23 44-50t35-58q-50-101-144.5-160.5T480-720Zm0 520q-134 0-245-72.5T60-463q-5-8-7.5-17.5T50-500q0-10 2-19t7-18q20-40 46.5-76.5T166-680l-83-84q-11-12-10.5-28.5T84-820q11-11 28-11t28 11l680 680q11 11 11.5 27.5T820-84q-11 11-28 11t-28-11L624-222q-35 11-71 16.5t-73 5.5ZM222-624q-29 26-53 57t-41 67q50 101 144.5 160.5T480-280q20 0 39-2.5t39-5.5l-36-38q-11 3-21 4.5t-21 1.5q-75 0-127.5-52.5T300-500q0-11 1.5-21t4.5-21l-84-82Zm319 93Zm-151 75Z',   // visibility_off
+    info: 'M508.5-291.5Q520-303 520-320v-160q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480v160q0 17 11.5 28.5T480-280q17 0 28.5-11.5Zm0-320Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z',   // info
+    library: 'M183.5-183.5Q160-207 160-240t23.5-56.5Q207-320 240-320t56.5 23.5Q320-273 320-240t-23.5 56.5Q273-160 240-160t-56.5-23.5Zm240 0Q400-207 400-240t23.5-56.5Q447-320 480-320t56.5 23.5Q560-273 560-240t-23.5 56.5Q513-160 480-160t-56.5-23.5Zm240 0Q640-207 640-240t23.5-56.5Q687-320 720-320t56.5 23.5Q800-273 800-240t-23.5 56.5Q753-160 720-160t-56.5-23.5Zm-480-240Q160-447 160-480t23.5-56.5Q207-560 240-560t56.5 23.5Q320-513 320-480t-23.5 56.5Q273-400 240-400t-56.5-23.5Zm240 0Q400-447 400-480t23.5-56.5Q447-560 480-560t56.5 23.5Q560-513 560-480t-23.5 56.5Q513-400 480-400t-56.5-23.5Zm240 0Q640-447 640-480t23.5-56.5Q687-560 720-560t56.5 23.5Q800-513 800-480t-23.5 56.5Q753-400 720-400t-56.5-23.5Zm-480-240Q160-687 160-720t23.5-56.5Q207-800 240-800t56.5 23.5Q320-753 320-720t-23.5 56.5Q273-640 240-640t-56.5-23.5Zm240 0Q400-687 400-720t23.5-56.5Q447-800 480-800t56.5 23.5Q560-753 560-720t-23.5 56.5Q513-640 480-640t-56.5-23.5Zm240 0Q640-687 640-720t23.5-56.5Q687-800 720-800t56.5 23.5Q800-753 800-720t-23.5 56.5Q753-640 720-640t-56.5-23.5Z',   // apps
+    down: 'M465-363.5q-7-2.5-13-8.5L268-556q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-372q-6 6-13 8.5t-15 2.5q-8 0-15-2.5Z',   // keyboard_arrow_down
+    clock: 'M513-492v-171q0-13-8.5-21.5T483-693q-13 0-21.5 8.5T453-663v183q0 6 2 11t6 10l144 149q9 10 22.5 9.5T650-310q9-9 9-22t-9-22L513-492ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-82 31.5-155t86-127.5Q252-817 325-848.5T480-880q82 0 155 31.5t127.5 86Q817-708 848.5-635T880-480q0 82-31.5 155t-86 127.5Q708-143 635-111.5T480-80Zm0-400Zm0 340q140 0 240-100t100-240q0-140-100-240T480-820q-140 0-240 100T140-480q0 140 100 240t240 100Z',   // schedule
+    greet: 'M690-40q-12 0-21-8.9-9-8.89-9-21.5 0-12.6 8.63-21.1 8.62-8.5 21.37-8.5 72 0 121-49.5T860-270q0-13 8.69-21.5t21-8.5q12.31 0 21.31 8.78 9 8.78 9 21.22 0 96-67.28 163T690-40ZM70-659q-12.44 0-21.22-9T40-689q0-95.85 67.28-163.43Q174.56-920 270-920q12.85 0 21.93 9 9.07 9 9.07 21.31 0 12.31-8.5 21T271-860q-70.54 0-120.77 49.5Q100-761 100-690q0 13.17-8.62 22.09Q82.75-659 70-659Zm691-93q0 12-9 21L497-476q-9 9-21.1 8.58-12.1-.41-20.9-9.58-9-8.8-9-20.9 0-12.1 9-21.1l255-254q9-9 21-9t21 9q9 9 9 21Zm76 131.84q0 12.16-9 21.16L601-372q-9 9-21 8.5t-21-9.11q-9-9.39-9-21.39t9-21l226-226q9.07-9 21.53-9 12.47 0 21.47 8.84 9 8.84 9 21ZM195-199q-91-91-91.5-218T194-635l101-101q9-9 21-9t21 9l21 21q12 12 19.5 28t8.5 30l163-164q9.07-9 21.53-9 12.47 0 21.47 9.05 9 9.06 9 21.5 0 12.45-9 21.45L389-575l-65 65 26 26q42 42 40.5 100.5t-43.6 100.6l-.9.9q-9 9-21 8.5t-21-9.11q-9-9.39-9-21.49 0-12.1 9-20.9l1-1q25-25 25.5-58.5T307-442l-47-47q-9-9.07-9-21.53 0-12.47 9-21.47l56-55q17-17 17-42.5T316-672l-80 80q-73 73-72.5 175T237-242q74 74 177 75.5T590-238l241-241q9.07-9 21.53-9 12.47 0 21.47 8.84 9 8.84 9 21T874-437L633-196q-91 91-219 89.5T195-199Zm217-217Z',   // waving_hand
+    stats: 'M128.5-128.63Q120-137.25 120-150v-46q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v46q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Zm165 0Q285-137.25 285-150v-206q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v206q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Zm165 0Q450-137.25 450-150v-146q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v146q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Zm165 0Q615-137.25 615-150v-246q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v246q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Zm165 0Q780-137.25 780-150v-366q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v366q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63ZM559.5-499q-11.5 0-22.46-4.7-10.97-4.69-20.04-13.3L400-634 172-407q-9.07 9-21.53 8.5-12.47-.5-21.34-9.5-8.13-9-8.63-21t8.5-21l229-227q9.07-8.87 20.04-12.93Q389-694 400-694t22.34 4.07Q433.68-685.87 442-677l118 118 229-229q9-9 21-9t20.87 9q8.13 9 8.63 21t-8.5 21L602-517q-8 9-19.5 13.5t-23 4.5Z',   // monitoring
+    frost: 'M106-387q-6-6-6-15t6-15q6-6 15-6t15 6q6 6 6 15t-6 15q-6 6-15 6t-15-6Zm0-156q-6-6-6-15t6-15q6-6 15-6t15 6q6 6 6 15t-6 15q-6 6-15 6t-15-6Zm107 330q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm0-162q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm0-156q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm0-162q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm150.5 329.5Q348-379 348-402t15.5-38.5Q379-456 402-456t38.5 15.5Q456-425 456-402t-15.5 38.5Q425-348 402-348t-38.5-15.5Zm0-156Q348-535 348-558t15.5-38.5Q379-612 402-612t38.5 15.5Q456-581 456-558t-15.5 38.5Q425-504 402-504t-38.5-15.5ZM375-213q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm0-480q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm12 587q-6-6-6-15t6-15q6-6 15-6t15 6q6 6 6 15t-6 15q-6 6-15 6t-15-6Zm0-718q-6-6-6-15t6-15q6-6 15-6t15 6q6 6 6 15t-6 15q-6 6-15 6t-15-6Zm132.5 460.5Q504-379 504-402t15.5-38.5Q535-456 558-456t38.5 15.5Q612-425 612-402t-15.5 38.5Q581-348 558-348t-38.5-15.5Zm0-156Q504-535 504-558t15.5-38.5Q535-612 558-612t38.5 15.5Q612-581 612-558t-15.5 38.5Q581-504 558-504t-38.5-15.5ZM531-213q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm0-480q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm18 587q-6-6-6-15t6-15q6-6 15-6t15 6q6 6 6 15t-6 15q-6 6-15 6t-15-6Zm-6-718q-6-6-6-15t6-15q6-6 15-6t15 6q6 6 6 15t-6 15q-6 6-15 6t-15-6Zm150 611q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm0-162q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm0-156q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm0-162q-11-11-11-27t11-27q11-11 27-11t27 11q11 11 11 27t-11 27q-11 11-27 11t-27-11Zm131 306q-6-6-6-15t6-15q6-6 15-6t15 6q6 6 6 15t-6 15q-6 6-15 6t-15-6Zm0-156q-6-6-6-15t6-15q6-6 15-6t15 6q6 6 6 15t-6 15q-6 6-15 6t-15-6Z',   // blur_on
+    motion: 'M354-80q-56 0-106-20.5T159-160q-38-38-58.5-87.5T80-354q0-80 41.5-146T232-598q20-42 53-75t77-55q32-71 97.5-111.5T607-880q56 0 105.5 20.5T800-800q38 39 59 88t21 105q0 84-38.5 146.5T728-362q-20 44-52.5 76.5T598-232q-32 71-97.5 111.5T354-80Zm0-60q45 0 86.5-19.5T508-211q-63 7-120.5-12.5T286-286q-44-43-63-101t-12-121q-33 26-52 67.5T140-354q0 45 16 84t46 68q30 29 68.5 45.5T354-140Zm126-127q45 0 86-19t69-52q-63 7-120-13.5T415-416q-44-45-64-102.5T339-639q-40 38-56 73.5T267-480q0 44 16 83t46 69q29 29 68 45t83 16Zm131-129q17 0 34.5-3.5T683-411q21-59 7-116.5T631-630q-42-42-105.5-57T408-683q-5 17-7.5 35t-2.5 41q0 42 16 81t46 70q30 32 69 46t82 14Zm143-54q34-29 50-67t16-90q0-43-16-81.5T758-757q-31-31-69.5-47T607-820q-49 0-89 16.5T446-752q63-7 122 13.5T673-673q46 45 67 102.5T754-450ZM609-608Z',   // animation
+    cols: 'M180-510q-24.75 0-42.37-17.63Q120-545.25 120-570v-210q0-24.75 17.63-42.38Q155.25-840 180-840h210q24.75 0 42.38 17.62Q450-804.75 450-780v210q0 24.75-17.62 42.37Q414.75-510 390-510H180Zm0 390q-24.75 0-42.37-17.63Q120-155.25 120-180v-210q0-24.75 17.63-42.38Q155.25-450 180-450h210q24.75 0 42.38 17.62Q450-414.75 450-390v210q0 24.75-17.62 42.37Q414.75-120 390-120H180Zm390-390q-24.75 0-42.37-17.63Q510-545.25 510-570v-210q0-24.75 17.63-42.38Q545.25-840 570-840h210q24.75 0 42.38 17.62Q840-804.75 840-780v210q0 24.75-17.62 42.37Q804.75-510 780-510H570Zm0 390q-24.75 0-42.37-17.63Q510-155.25 510-180v-210q0-24.75 17.63-42.38Q545.25-450 570-450h210q24.75 0 42.38 17.62Q840-414.75 840-390v210q0 24.75-17.62 42.37Q804.75-120 780-120H570ZM180-570h210v-210H180v210Zm390 0h210v-210H570v210Zm0 390h210v-210H570v210Zm-390 0h210v-210H180v210Zm390-390Zm0 180Zm-180 0Zm0-180Z',   // grid_view
+    home: 'M220-180h150v-220q0-12.75 8.63-21.38Q387.25-430 400-430h160q12.75 0 21.38 8.62Q590-412.75 590-400v220h150v-390L480-765 220-570v390Zm-60 0v-390q0-14.25 6.38-27 6.37-12.75 17.62-21l260-195q15.68-12 35.84-12Q500-825 516-813l260 195q11.25 8.25 17.63 21 6.37 12.75 6.37 27v390q0 24.75-17.62 42.37Q764.75-120 740-120H560q-12.75 0-21.37-8.63Q530-137.25 530-150v-220H430v220q0 12.75-8.62 21.37Q412.75-120 400-120H220q-24.75 0-42.37-17.63Q160-155.25 160-180Zm320-293Z',   // home
+    system: 'M421-80q-14 0-25-9t-13-23l-15-94q-19-7-40-19t-37-25l-86 40q-14 6-28 1.5T155-226L97-330q-8-13-4.5-27t15.5-23l80-59q-2-9-2.5-20.5T185-480q0-9 .5-20.5T188-521l-80-59q-12-9-15.5-23t4.5-27l58-104q8-13 22-17.5t28 1.5l86 40q16-13 37-25t40-18l15-95q2-14 13-23t25-9h118q14 0 25 9t13 23l15 94q19 7 40.5 18.5T669-710l86-40q14-6 27.5-1.5T804-734l59 104q8 13 4.5 27.5T852-580l-80 57q2 10 2.5 21.5t.5 21.5q0 10-.5 21t-2.5 21l80 58q12 8 15.5 22.5T863-330l-58 104q-8 13-22 17.5t-28-1.5l-86-40q-16 13-36.5 25.5T592-206l-15 94q-2 14-13 23t-25 9H421Zm15-60h88l14-112q33-8 62.5-25t53.5-41l106 46 40-72-94-69q4-17 6.5-33.5T715-480q0-17-2-33.5t-7-33.5l94-69-40-72-106 46q-23-26-52-43.5T538-708l-14-112h-88l-14 112q-34 7-63.5 24T306-642l-106-46-40 72 94 69q-4 17-6.5 33.5T245-480q0 17 2.5 33.5T254-413l-94 69 40 72 106-46q24 24 53.5 41t62.5 25l14 112Zm44-210q54 0 92-38t38-92q0-54-38-92t-92-38q-54 0-92 38t-38 92q0 54 38 92t92 38Zm0-130Z',   // settings
+    show: 'M600.5-379.62q49.5-49.62 49.5-120.5T600.38-620.5Q550.76-670 479.88-670T359.5-620.38Q310-570.76 310-499.88t49.62 120.38q49.62 49.5 120.5 49.5t120.38-49.62Zm-200-41.12q-32.5-32.73-32.5-79.5 0-46.76 32.74-79.26 32.73-32.5 79.5-32.5 46.76 0 79.26 32.74 32.5 32.73 32.5 79.5 0 46.76-32.74 79.26-32.73 32.5-79.5 32.5-46.76 0-79.26-32.74ZM234.5-276Q124-352 57-470q-4-7.13-6-14.65-2-7.52-2-15.43 0-7.92 2-15.38 2-7.47 6-14.54 67-118 177.5-194T480-800q135 0 245.5 76T903-530q4 7.12 6 14.65 2 7.52 2 15.43 0 7.92-2 15.38-2 7.47-6 14.54-67 118-177.5 194T480-200q-135 0-245.5-76ZM480-500Zm222.5 174.5Q804-391 857-500q-53-109-154.33-174.5Q601.34-740 480.17-740T257.5-674.5Q156-609 102-500q54 109 155.33 174.5Q358.66-260 479.83-260t222.67-65.5Z',   // visibility
+    check: 'm378-332 363-363q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L399-267q-9 9-21 9t-21-9L175-449q-9-9-8.5-21.5T176-492q9-9 21.5-9t21.5 9l159 160Z',   // check
+    next: 'M530-481 353-658q-9-9-8.5-21t9.5-21q9-9 21.5-9t21.5 9l198 198q5 5 7 10t2 11q0 6-2 11t-7 10L396-261q-9 9-21 8.5t-21-9.5q-9-9-9-21.5t9-21.5l176-176Z',   // chevron_right
+    // MS end
   };
-  const icon = k => `<i class="sico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg></i>`;
-  $$('.setting-name .sico').forEach(el => {          // the icons in Dashboard settings › Stats line
-    const k = el.classList.contains('sico-cpu') ? 'cpu' : el.classList.contains('sico-mem') ? 'mem' : 'storage';
-    el.outerHTML = icon(k);
-  });
+  const cico = k => `<svg class="ico" viewBox="0 -960 960 960" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`;
+  const icon = k => `<i class="sico">${cico(k)}</i>`;
+  $$('[data-ico]').forEach(el => { el.innerHTML = cico(el.dataset.ico); });
   function readStats() {
     if (TVAPP && TVAPP.stats) {
       let s = {}; try { s = JSON.parse(TVAPP.stats()); } catch {}
@@ -759,7 +817,7 @@
   // the hold time (Design tweak, default 500 ms) opens this menu instead. Back closes it.
   const ctxEl = $('[data-ctx]');
   // Hold OK works on app cards/tiles (app menu) and on the Settings pill (dashboard settings, as in CleanYourTV).
-  const canMenu = () => top() === 'dash' && /^dash:(card:|app:|settings$)/.test(state.focus.dash) && !state.menu && !state.moving;
+  const canMenu = () => top() === 'dash' && /^dash:(card:|app:|settings$)/.test(state.focus.dash) && !state.ctl && !state.menu && !state.moving;
   const holdMs = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hold-ms')) || 500;
   function menuTarget(key) {
     const [, kind, id] = key.split(':');
@@ -776,19 +834,19 @@
     const t = menuTarget(state.focus.dash);
     if (!t) return;
     const pinned = pins.includes(t.id);
-    const items = [{ icon: '▶', label: 'Open', run: () => activate(t.action) }];
+    const items = [{ icon: 'open', label: 'Open', run: () => activate(t.action) }];
     if (t.id !== 'myt') items.push(pinned
-      ? { icon: '−', label: 'Remove from main row', run: () => unpin(t) }
-      : { icon: '+', label: 'Add to main row', run: () => pin(t) });
+      ? { icon: 'minus', label: 'Remove from main row', run: () => unpin(t) }
+      : { icon: 'plus', label: 'Add to main row', run: () => pin(t) });
     if (t.kind === 'card' && t.id !== 'myt' && rowItems.length > 2)
-      items.push({ icon: '⇄', label: 'Move', run: () => startMove(t) });
-    if (t.kind === 'app') items.push({ icon: '⊘', label: 'Remove from All apps', run: () => hide(t) });
-    items.push({ icon: 'ⓘ', label: 'App info', run: () => appInfo(t) });
+      items.push({ icon: 'swap', label: 'Move', run: () => startMove(t) });
+    if (t.kind === 'app') items.push({ icon: 'block', label: 'Remove from All apps', run: () => hide(t) });
+    items.push({ icon: 'info', label: 'App info', run: () => appInfo(t) });
     state.menu = { t, items, sel: 0 };
     $('[data-ctx-art]', ctxEl).innerHTML = t.art;
     $('[data-ctx-name]', ctxEl).textContent = t.name;
     $('[data-ctx-list]', ctxEl).innerHTML = items.map((it, i) =>
-      `<button class="ctx-item" data-ctx-i="${i}"><i>${it.icon}</i>${esc(it.label)}</button>`).join('');
+      `<button class="ctx-item" data-ctx-i="${i}"><i>${cico(it.icon)}</i>${esc(it.label)}</button>`).join('');
     ctxEl.hidden = false;
     play('select');
     renderMenu();
@@ -831,7 +889,7 @@
   function renderLibrary() {
     $('[data-library]').innerHTML = allItems.map((it, i) =>
       `<button class="tile${it.pkg in hidden ? ' removed' : ''}" data-focus="library:${i}" data-action="libtoggle:${esc(it.pkg)}">
-         <span class="focusable cardwrap" style="border-radius:var(--card-r)">${it.art}</span><span class="tile-label">${esc(it.label)}</span>
+         <span class="focusable cardwrap">${it.art}</span><span class="tile-label">${esc(it.label)}</span>
          <span class="lib-state">${it.pkg in hidden ? 'Removed · OK adds back' : 'In All apps'}</span></button>`).join('')
       || '<p class="hidden-empty">No apps found</p>';
     const cur = +String(state.focus.library || 'library:0').split(':')[1] || 0;
@@ -890,11 +948,69 @@
   // ---------------------------------------------------------------- idle dock
   // After a few seconds with no input on the dashboard's main screen, the dock slides down off the screen. The
   // next input (any key, remote button or click) only slides it back up; the input after that acts as usual.
+  // ---------------------------------------------------------------- control center
+  // Glass tiles over the blurred home screen. Two columns; "wide" tiles fill a row. The TV app reads the real
+  // volume, connection and speaker; the preview plays them.
+  const ctlEl = $('[data-ctl]'), vol = { now: 9, max: 15, mute: false };
+  $('[data-ctl-btn]').innerHTML = cico('ctl');
+  const CTL = [
+    { id: 'volume', wide: true, name: 'Volume', icon: () => vol.mute || !vol.now ? 'mute' : 'vol', cls: () => vol.mute ? 'muted' : 'on',
+      sub: () => vol.mute ? 'Muted' : `${Math.round(vol.now / vol.max * 100)} %`, bar: () => vol.now / vol.max,
+      ok: () => { vol.mute = !vol.mute; play(vol.mute ? 'toggleOff' : 'toggleOn'); } },
+    { id: 'net', name: 'Ethernet', icon: () => 'eth', cls: () => 'blue', sub: () => 'Connected', ok: () => activate('open-network') },
+    { id: 'bt', name: 'Bluetooth', icon: () => 'bt', cls: () => '', sub: () => 'No speaker',
+      ok: () => { play('select'); toast("On the TV this opens the box's Bluetooth settings"); } },
+    { id: 'sound', name: 'Key sounds', icon: () => 'note', cls: () => prefs.sound ? 'on' : '', sub: () => prefs.sound ? 'On' : 'Off', ok: () => activate('toggle-sound') },
+    { id: 'wall', name: 'Wallpaper', icon: () => 'wall', cls: () => 'on', sub: () => $('[data-value="wall"]').textContent, ok: () => activate('toggle-wall') },
+    { id: 'dash', wide: true, name: 'Dashboard settings', icon: () => 'dash', cls: () => '', sub: () => 'Clock, greeting, tiles and more',
+      ok: () => { closeCtl(false); play('select'); state.focus.settings = 'settings:clock'; $('[data-settings-list]').scrollTop = 0; push('settings'); } },
+  ];
+  // Rows of tile numbers: up/down keep the column, left/right stay in the row (on Volume they change it).
+  const CTL_ROWS = CTL.reduce((r, t, i) => { const l = r[r.length - 1]; if (t.wide || !l || l.length > 1 || CTL[l[0]].wide) r.push([i]); else l.push(i); return r; }, []);
+  function openCtl() {
+    state.ctl = { sel: 0, col: 0 };
+    play('select'); renderCtl(); ctlEl.classList.add('on');
+  }
+  function closeCtl(sound) {
+    if (!state.ctl) return;
+    state.ctl = null; ctlEl.classList.remove('on');
+    if (sound) play('back');
+    applyFocus();
+  }
+  function renderCtl() {
+    $('[data-ctl-panel]').innerHTML === '' && ($('[data-ctl-panel]').innerHTML = CTL.map((t, i) =>
+      `<div class="ctile" data-ctl-i="${i}"><div class="ctile-ico"></div><div class="ctile-txt"><b></b><span></span></div>${t.bar ? '<div class="ctile-bar"><i></i></div>' : ''}</div>`).join(''));
+    $$('.ctile', ctlEl).forEach((el, i) => {
+      const t = CTL[i];
+      el.className = `ctile ${t.wide ? 'wide ' : ''}${t.cls()}${state.ctl && state.ctl.sel === i ? ' focused' : ''}`;
+      $('.ctile-ico', el).innerHTML = cico(t.icon());
+      $('b', el).textContent = t.name; $('.ctile-txt span', el).textContent = t.sub();
+      if (t.bar) $('.ctile-bar i', el).style.width = `${t.bar() * 100}%`;
+    });
+  }
+  function ctlVolume(by) {
+    const n = Math.max(0, Math.min(vol.max, vol.now + by));
+    if (n === vol.now && !vol.mute) return blocked();
+    vol.now = n; vol.mute = false; moved(); renderCtl();
+  }
+  function ctlKey(k) {
+    const c = state.ctl, t = CTL[c.sel];
+    if (k === 'back') return closeCtl(true);
+    if (k === 'ok') { t.ok(); if (state.ctl) renderCtl(); return; }
+    if (t.id === 'volume' && (k === 'left' || k === 'right')) return ctlVolume(k === 'right' ? 1 : -1);
+    const r = CTL_ROWS.findIndex(x => x.includes(c.sel)), line = CTL_ROWS[r];
+    let to;
+    if (k === 'left' || k === 'right') { to = line[line.indexOf(c.sel) + (k === 'left' ? -1 : 1)]; if (to !== undefined) c.col = line.indexOf(to); }
+    else { const n = CTL_ROWS[r + (k === 'up' ? -1 : 1)]; to = n && n[Math.min(c.col, n.length - 1)]; }
+    if (to === undefined) return blocked();
+    c.sel = to; moved(); renderCtl();
+  }
+
   let idleTimer = 0, dockHidden = false;
   const cssNum = (v, d) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(v)) || d;
   const armIdle = () => { clearTimeout(idleTimer); idleTimer = setTimeout(hideDock, cssNum('--idle-s', 5) * 1000); };
   function hideDock() {
-    if (top() !== 'dash' || drawerIndex(state.focus.dash) >= 0 || state.menu || state.moving || okHold) { armIdle(); return; }
+    if (top() !== 'dash' || drawerIndex(state.focus.dash) >= 0 || state.ctl || state.menu || state.moving || okHold) { armIdle(); return; }
     dockHidden = true;
     dashEl.classList.add('dock-hidden');
     glassEl.classList.remove('on'); selEl.classList.remove('on');   // highlight and name fade; they come back with the dock
@@ -911,7 +1027,12 @@
 
   function handle(k) {
     if (wakeDock()) return;
+    if (state.ctl && (k === 'volup' || k === 'voldown')) return ctlVolume(k === 'volup' ? 1 : -1);   // as the box would
     if (k in BOX_KEYS) return toast(`${BOX_KEYS[k]}: handled by the box, not the dashboard`);
+    if (state.ctl) {                                // so does the control center
+      if (k !== 'home' && k !== 'myt') return ctlKey(k);
+      closeCtl(false);
+    }
     if (state.menu) {                               // the menu takes every key; Home / my.t close it first
       if (k !== 'home' && k !== 'myt') return menuKey(k);
       closeMenu(false);
@@ -1004,6 +1125,11 @@
       else if (!e.target.closest('.ctx-panel')) closeMenu(true);
       return;
     }
+    if (state.ctl) {                                      // control center: click a tile, or beside them to close
+      const ti = e.target.closest('[data-ctl-i]');
+      if (ti) { state.ctl.sel = +ti.dataset.ctlI; renderCtl(); ctlKey('ok'); } else closeCtl(true);
+      return;
+    }
     const gi = e.target.closest('[data-guide-i]');
     if (gi && top() === 'player') { state.player.sel = +gi.dataset.guideI; playerKey('ok'); return; }
     if (top() === 'player' && !state.player.guide) { play('select'); toggleGuide(true); return; }
@@ -1032,23 +1158,132 @@
   });
   // (The Design tweaks sliders were removed 2026-11-13: their values are baked into the :root block in style.css.)
 
-  // Background image (Dashboard settings › Wallpaper; the side panel in the preview): your liquid-blue picture,
-  // the red glow (no image), or an image uploaded in the preview (scaled to 1920x1080, kept in this browser).
-  // The TV gets the TV-sized copy (wallpaper prep, as in CleanYourTV): 1280x720 JPEG, already darkened by 35 %,
-  // under 300 KB (make-wallpaper.ps1), so it needs no dimming overlay and decodes small.
+  // Wallpaper (Dashboard settings > Wallpaper; the side panel in the preview): the Le Morne photo, the red glow (no image),
+  // Liquid blue, or an image uploaded in the preview (kept in this browser).
   const WALL_KEY = 'mytWallpaper';
-  const WALL_DEFAULT = TVAPP ? 'assets/backgrounds/liquid-blue-tv.jpg' : 'assets/backgrounds/liquid-blue.webp';
+  const WALLS = { default: 'assets/backgrounds/le-morne.jpg', blue: TVAPP ? 'assets/backgrounds/liquid-blue-tv.jpg' : 'assets/backgrounds/liquid-blue.webp' };
+  // Wallpaper controls, kept per picture. [key, name, min, max, step, unit]. The TV gets the result ready-made in the picture.
+  const WALL_CTL = [['zoom', 'Zoom', 1, 3, .02, '×'], ['x', 'Move left / right', 0, 100, 1, '%'], ['y', 'Move up / down', 0, 100, 1, '%'], ['dim', 'Darken', 0, .8, .01, ''],
+    ['contrast', 'Contrast', .5, 1.5, .01, ''], ['colour', 'Colour', 0, 2, .02, ''], ['blur', 'Blur', 0, 40, 1, 'px'], ['top', 'Shade at the top', 0, 1, .02, ''], ['bottom', 'Shade at the bottom', 0, 1, .02, '']];
+  const WALL_START = { zoom: 1, x: 50, y: 50, dim: .35, contrast: 1, colour: 1, blur: 0, top: 0, bottom: 0 };
+  const WALL_OWN = { default: { y: 34, dim: .22, top: .58, bottom: .46 } };
+  const wallAdj = safeParse(localStorage.getItem('mytWallAdj'));
+  const adjOf = v => ({ ...WALL_START, ...WALL_OWN[v], ...wallAdj[v] });
+  const wallFilter = a => `contrast(${a.contrast}) saturate(${a.colour})`;
+  // Where the picture goes on a w x h screen: it always covers it; zoom and the two positions choose the part you see.
+  function wallBox(img, a, w, h) {
+    const k = Math.max(w / img.naturalWidth, h / img.naturalHeight) * a.zoom, W = img.naturalWidth * k, H = img.naturalHeight * k;
+    return [(w - W) * a.x / 100, (h - H) * a.y / 100, W, H];
+  }
   const wallEl = $('[data-wallpaper]');
+  // ---- The settings page's colours: Material 3 "dynamic colour", as Tone.java does it in the TV app.
+  // One main hue from the picture; tones (0 black - 100 white, CIE L*) are fixed, so text stays readable on any wallpaper.
+  const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+  const gam = v => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055));
+  function oklab(r, g, b) {
+    r = lin(r); g = lin(g); b = lin(b);
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b),
+      s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+  }
+  function mainHue(px) {                             // RGBA pixels -> hue in radians, or null for a grey picture
+    const bin = new Float64Array(36), A = new Float64Array(36), B = new Float64Array(36);
+    let all = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const [, a, b] = oklab(px[i], px[i + 1], px[i + 2]), c = Math.hypot(a, b);
+      all += c;
+      if (c < .02) continue;
+      const k = Math.min(35, Math.floor((Math.atan2(b, a) / Math.PI + 1) * 18));
+      bin[k] += c; A[k] += a; B[k] += b;
+    }
+    if (all / (px.length / 4) < .008) return null;
+    let best = 0, top = -1;
+    const near = (x, k) => x[(k + 35) % 36] + x[k] + x[(k + 1) % 36];
+    for (let k = 0; k < 36; k++) if (near(bin, k) > top) { top = near(bin, k); best = k; }
+    return Math.atan2(near(B, best), near(A, best));
+  }
+  function tone(t, hue, c) {                         // the colour of this tone; chroma gives way where the screen can't show it
+    const y = t > 8 ? ((t + 16) / 116) ** 3 : t / 903.3;
+    for (;; c = c < .004 ? 0 : c * .94) {
+      const a = c * Math.cos(hue), b = c * Math.sin(hue);
+      let lo = 0, hi = 1, rgb;
+      for (let i = 0; i < 18; i++) {
+        const L = (lo + hi) / 2, l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+        rgb = [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+        if (.2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2] < y) lo = L; else hi = L;
+      }
+      if (c === 0 || rgb.every(v => v > -.0005 && v < 1.0005)) return `rgb(${rgb.map(v => gam(Math.min(1, Math.max(0, v)))).join(' ')})`;
+    }
+  }
+  let hueNow = null;
+  function palette() {
+    const k = hueNow === null ? 0 : 1, h = hueNow || 0;
+    const P = .115 * k, S = .045 * k, N = .02 * k, V = .028 * k;
+    const roles = { primary: [80, P], 'on-primary': [20, P], 'secondary-container': [30, S], 'on-secondary-container': [90, S], surface: [6, N],
+      card: [17, N], track: [24, N], 'on-surface': [92, N / 2], 'on-surface-variant': [80, V], outline: [60, V] };
+    for (const r in roles) tv.style.setProperty('--m3-' + r, tone(roles[r][0], h, roles[r][1]));
+  }
+  let wallNow = 'glow', wallImg = null, wallRun = 0;
+  function showWall() {                              // the current picture with its adjustments, and the settings page's colours from it
+    if (!wallImg) { hueNow = mainHue([176, 16, 26, 255]); return palette(); }    // Red glow has no picture: its own red
+    const a = adjOf(wallNow), [x, y, w, h] = wallBox(wallImg, a, 1920, 1080), out = a.blur ? -3 * a.blur : 0;   // a blurred picture reaches past the edges
+    wallEl.style.inset = `${out}px`;
+    wallEl.style.backgroundSize = `${w}px ${h}px`;
+    wallEl.style.backgroundPosition = `${x - out}px ${y - out}px`;
+    tv.style.setProperty('--wall-filter', wallFilter(a) + (a.blur ? ` blur(${a.blur}px)` : ''));
+    for (const k of ['dim', 'top', 'bottom']) tv.style.setProperty('--wall-' + k, a[k]);
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.width = 48; c.height = 27; g.imageSmoothingQuality = 'high'; g.filter = wallFilter(a);
+    g.drawImage(wallImg, ...wallBox(wallImg, a, 48, 27));
+    try { hueNow = mainHue(g.getImageData(0, 0, 48, 27).data); } catch { hueNow = -1.7; }
+    palette();
+  }
+  function loadWall(v, url) {
+    const run = ++wallRun;
+    wallNow = v;
+    drawWallCtl();
+    if (!url) { wallImg = null; return showWall(); }
+    const img = new Image();
+    img.onload = () => { if (run === wallRun) { wallImg = img; showWall(); } };
+    img.src = url;
+  }
+  function drawWallCtl() {
+    const box = $('[data-wall-sliders]');
+    if (!box) return;
+    box.innerHTML = '';
+    const glow = wallNow === 'glow', a = adjOf(wallNow);
+    $('[data-wall-note]').textContent = glow ? 'Red glow is drawn, not a picture: nothing to adjust.' : 'Kept for each picture, in this browser. Say "bake it in" when you like it.';
+    $('[data-wall-copy]').hidden = $('[data-wall-reset]').hidden = glow;
+    if (glow) return;
+    for (const [k, name, min, max, step, unit] of WALL_CTL) {
+      const l = document.createElement('label'); l.className = 'ctl-slider';
+      l.innerHTML = `<span>${name}</span><span>${a[k]}${unit}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${a[k]}" data-adj="${k}">`;
+      l.lastChild.addEventListener('input', e => {
+        (wallAdj[wallNow] ||= {})[k] = +e.target.value;
+        l.children[1].textContent = e.target.value + unit;
+        localStorage.setItem('mytWallAdj', JSON.stringify(wallAdj));
+        showWall();
+      });
+      box.append(l);
+    }
+  }
+  $('[data-wall-reset]')?.addEventListener('click', () => { delete wallAdj[wallNow]; localStorage.setItem('mytWallAdj', JSON.stringify(wallAdj)); drawWallCtl(); showWall(); });
+  $('[data-wall-copy]')?.addEventListener('click', () => {
+    const t = `Wallpaper ${wallNow}: ${JSON.stringify(adjOf(wallNow))}`;
+    navigator.clipboard.writeText(t).then(() => toast('Values copied'), () => toast(t));
+  });
+  palette();
   function applyWallpaper() {
     let upload = null;
     try { upload = localStorage.getItem(WALL_KEY + 'Upload'); } catch {}
     const v = prefs.wall === 'upload' && !upload ? 'default' : prefs.wall;
-    const url = v === 'glow' ? '' : v === 'upload' ? upload : WALL_DEFAULT;
+    const url = v === 'glow' ? '' : v === 'upload' ? upload : WALLS[v] || WALLS.default;
     tv.classList.toggle('has-wall', !!url);
-    tv.classList.toggle('wall-predimmed', !!TVAPP && v === 'default');
+    tv.classList.toggle('wall-predimmed', !!TVAPP && v === 'blue');
     wallEl.style.backgroundImage = url ? `url("${url}")` : '';
+    loadWall(v, url);
     const name = $('[data-wall-name]');
-    if (name) name.textContent = { default: '· Liquid blue', glow: '· Red glow', upload: '· Your upload' }[v];
+    if (name) name.textContent = `· ${WALL_NAMES[v]}`;
     applyPrefs();
   }
   function setWallpaper(v) {
@@ -1065,10 +1300,11 @@
     e.target.value = '';
     if (!f || !f.type.startsWith('image/')) return;
     const img = new Image(), src = URL.createObjectURL(f);
-    img.onload = () => {                             // cover-crop to 1920x1080 so it fits the TV and the browser's storage
-      const c = document.createElement('canvas'); c.width = 1920; c.height = 1080;
-      const s = Math.max(1920 / img.width, 1080 / img.height), w = img.width * s, h = img.height * s;
-      c.getContext('2d').drawImage(img, (1920 - w) / 2, (1080 - h) / 2, w, h);
+    img.onload = () => {                             // no larger than the TV needs, but uncropped: the controls choose the part you see
+      const c = document.createElement('canvas'), k = Math.min(1, Math.max(1920 / img.width, 1080 / img.height));
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      delete wallAdj.upload; localStorage.setItem('mytWallAdj', JSON.stringify(wallAdj));
       URL.revokeObjectURL(src);
       setWallpaper(c.toDataURL('image/jpeg', 0.85));
     };

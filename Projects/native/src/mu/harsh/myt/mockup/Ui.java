@@ -159,15 +159,4 @@ final class Ui {
         }
         @Override public boolean hasOverlappingRendering() { return false; }
     }
-
-    /** The small "more below" arrow: a square's right and bottom edges, turned 45 degrees. */
-    static void chevron(Canvas c, float cx, float cy, float size, int color, Paint p) {
-        float h = size * s / 2, w = 3 * s;
-        c.save();
-        c.rotate(45, cx, cy);
-        p.setColor(color);
-        c.drawRect(cx + h - w, cy - h, cx + h, cy + h, p);
-        c.drawRect(cx - h, cy + h - w, cx + h - w, cy + h, p);
-        c.restore();
-    }
 }

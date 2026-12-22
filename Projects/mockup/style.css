@@ -27,6 +27,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
   --clock-weight: 500;
   --glass-dur: 420ms; --glass-bounce: 1.45; --glass-sheen: .22; --glass-border: 3px; --glass-pad: 10px;
   --move-dim: .35;
+  --small: 1;   /* smallest texts, tuned for a 32-inch 1080p TV on 2026-12-22: none under 26 px except two tight spots in All apps */
+  --set-tint: .8; --set-card: .9; --set-radius: 36px; --set-row: 112px;   /* Dashboard settings (Material 3) */
+  --ctl-blur: 44px; --ctl-dim: .45; --ctl-tint: .1; --ctl-gap: 28px; --ctl-radius: 60px; --ctl-tile-h: 270px;   /* Control center */
   --cont-pad: 20px; --cont-size: 34px; --cont-gap: 36px;   /* Continue button */
 }
 
@@ -181,8 +184,10 @@ html.nativebg .dash, html.nativebg .settings { background: transparent !importan
   radial-gradient(ellipse 1200px 1000px at 42% 42%, var(--red-hot) 0%, var(--red-mid) 38%, var(--red-deep) 70%, #000 100%); }
 /* Wallpaper (Design tweaks › Background image): a picture behind every screen, darkened by an overlay
    ("Background: darken"). With a wallpaper the screens themselves are transparent. */
-.wallpaper { position: absolute; inset: 0; background: #000 center / cover no-repeat; display: none; }
-.wallpaper::after { content: ""; position: absolute; inset: 0; background: #000; opacity: var(--wall-dim, .35); }
+.wallpaper { position: absolute; inset: 0; background: #000; overflow: hidden; display: none; }
+.wallpaper i { position: absolute; inset: 0; background: no-repeat; filter: var(--wall-filter, none); }   /* placed by showWall() in app.js */
+.wallpaper::after { content: ""; position: absolute; inset: 0; background:
+  linear-gradient(rgb(0 0 0 / var(--wall-top, 0)), transparent 45%), linear-gradient(transparent 45%, rgb(0 0 0 / var(--wall-bottom, 0))), rgb(0 0 0 / var(--wall-dim, .35)); }
 .tv.has-wall .wallpaper { display: block; }
 .tv.wall-predimmed .wallpaper::after { display: none; }   /* TV copy is darkened in the image itself */
 .tv.has-wall .dash, .tv.has-wall .settings { background: none !important; }
@@ -199,41 +204,32 @@ html.nativebg .dash, html.nativebg .settings { background: transparent !importan
 html.tvmode .dash-track { will-change: transform; }
 .dash-main { position: absolute; inset: 0; }
 .drawer { position: absolute; left: 0; top: 1080px; width: 1920px; height: 1080px; padding: 68px 112px; }
-.drawer-hint { position: absolute; left: 0; right: 0; bottom: 52px; display: flex; flex-direction: column; align-items: center; gap: 10px;
-  font-size: 22px; letter-spacing: .25em; text-transform: uppercase; color: rgba(255,255,255,.75); text-shadow: 0 1px 6px rgba(0,0,0,.8); }
-.drawer-hint i { width: 18px; height: 18px; border-right: 3px solid currentColor; border-bottom: 3px solid currentColor; transform: rotate(45deg); }
+.drawer-hint { position: absolute; left: 0; right: 0; bottom: 52px; display: flex; justify-content: center; color: rgba(255,255,255,.9); }   /* only the arrow: Down opens All apps */
+.drawer-hint i { width: 48px; height: 18px; } .drawer-hint .ico { width: 48px; height: 48px; margin-top: -9px; }
 .dash-head { position: absolute; left: 112px; top: 68px; }
 .dash-head { font-family: "Outfit", "Segoe UI", sans-serif; }   /* greeting, clock, date */
-/* Stats line under the clock with your icons (assets/icons/*.svg). 2.2.2: the icons are inlined as SVG by app.js
+/* Stats line under the clock with its icons. 2.2.2: the icons are inlined as SVG by app.js
    (fill = currentColor): CSS masks loaded from the APK's files were blocked in the TV's WebView. */
-.stats { display: flex; gap: 30px; margin-top: 16px; font-size: 24px; letter-spacing: .06em; color: rgba(255,255,255,.78); }
+.stats { display: flex; gap: 30px; margin-top: 16px; font-size: calc(28px * var(--small)); letter-spacing: .06em; color: rgba(255,255,255,.9); }
 .stats[hidden] { display: none; }
 .stat { display: flex; align-items: center; gap: 8px; }
-.sico { display: inline-flex; width: 28px; height: 28px; flex: none; }
-.sico svg { width: 100%; height: 100%; fill: currentColor; }
-.setting-name { display: flex; align-items: center; }
-.setting-name .sico { width: 36px; height: 36px; margin-right: 18px; }
-.setting.unavailable .setting-value { opacity: .6; }
-/* Dashboard settings list scrolls with the focus (more rows than fit) */
-/* Exactly 6 whole rows (6 x 104 + 5 x 20 + 2 x 12), so no row is cut and the hint below stays clear.
-   position: relative makes it the rows' offsetParent, which the scrolling in applyFocus() relies on. */
-.settings .settings-list { position: relative; max-height: 748px; overflow: hidden; padding: 12px; margin: -12px; }
-.more-hint { position: absolute; left: 594px; top: 938px; width: 16px; height: 16px; border-right: 3px solid rgba(255,255,255,.6);
-  border-bottom: 3px solid rgba(255,255,255,.6); transform: rotate(45deg); opacity: 0; }   /* more rows below */
+.sico { display: inline-flex; width: 32px; height: 32px; flex: none; }
+.sico .ico { width: 100%; height: 100%; }
+.more-hint { position: absolute; left: 1262px; top: 1022px; width: 44px; height: 44px; color: rgba(255,255,255,.8); opacity: 0; }   /* more rows below */
+.more-hint .ico { width: 44px; height: 44px; }
 .more-hint.on { opacity: 1; }
-.greeting { font-size: 24px; letter-spacing: .25em; color: rgba(255,255,255,.8); }
+.greeting { font-size: calc(28px * var(--small)); letter-spacing: .25em; color: rgba(255,255,255,.9); }
 .clock-line { display: flex; align-items: center; margin-top: 10px; }
 .clock { font-size: 92px; font-weight: var(--clock-weight, 200); line-height: 1; }   /* Design tweak "Clock: weight" */
 .ampm { font-size: 30px; margin: 20px 0 0 12px; }
 .divider { width: 2px; height: 52px; background: rgba(255,255,255,.4); margin: 16px 28px 0; }
-.date { font-size: 26px; letter-spacing: .15em; margin-top: 16px; }
+.date { font-size: calc(28px * var(--small)); letter-spacing: .15em; margin-top: 16px; }
 .controls { position: absolute; right: 112px; top: 112px; display: flex; gap: 20px; }
 .pill { font-size: 28px; padding: 14px 36px; border-radius: 40px; background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.4) !important; color: #fff; }
 .pill.focused { background: #fff; color: #000; box-shadow: 0 0 0 4px rgba(255,255,255,.35); }
 .pill-lg { font-size: 32px; padding: 16px 48px; }
-.pill-net { display: flex; align-items: center; gap: 14px; }
-.net-ico { width: 26px; height: 18px; border: 3px solid currentColor; border-radius: 4px; position: relative; }   /* a network port */
-.net-ico::after { content: ""; position: absolute; left: 6px; right: 6px; bottom: -3px; height: 6px; border: 3px solid currentColor; border-bottom: 0; background: transparent; }
+.pill-net { display: flex; align-items: center; gap: 10px; }
+.net-ico { display: block; margin: -4px 0; } .net-ico .ico { width: 36px; height: 36px; }
 
 /* ---------- idle dock ---------- */
 /* No input for a while (Design tweak "Dock: hide after"): the dock (title + main row) and the All apps hint slide
@@ -247,7 +243,7 @@ html.tvmode .dash-track { will-change: transform; }
    card under it lifts. Design tweaks: spring time, bounce, sheen, border, padding. */
 .dash .cardwrap.focused { box-shadow: none; }
 .glass { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0;
-  border-radius: calc(var(--card-r) + var(--glass-pad, 10px));
+  border-radius: calc(var(--card-r) + var(--glass-pad, 10px));   /* placeGlass() fits it: the card's own corner + the gap, so the two curves run parallel */
   border: var(--glass-border, 3px) solid rgba(255,255,255,.85);
   background: linear-gradient(135deg, rgba(255,255,255,var(--glass-sheen, .22)) 0%, rgba(255,255,255,calc(var(--glass-sheen, .22) / 4)) 45%, rgba(255,255,255,0) 70%);
   box-shadow: 0 0 0 1px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.5);
@@ -262,11 +258,10 @@ html.tvmode .dash-track { will-change: transform; }
 /* ---------- App library ---------- */
 .library .grid { max-height: 760px; }
 .library .tile.removed .card { opacity: .4; }   /* the card only: the focus ring stays bright */
-.lib-state { font-size: 20px; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); margin-top: -16px; }
+.lib-state { font-size: calc(22px * var(--small)); letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.8); margin-top: -16px; }
 .tile.removed .lib-state { color: #ffd27a; }
 .art-lib { background: rgba(255,255,255,.08); border: 2px dashed rgba(255,255,255,.35); }
-.art-lib .initial { font-size: 40px; font-weight: 500; letter-spacing: .02em; }
-.dash-bottom { position: absolute; left: 112px; right: 112px; bottom: 200px; width: fit-content; margin: 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: var(--cont-gap, 36px); }   /* row centred; Continue starts at the row's left edge */
+.dash-bottom { position: absolute; left: 112px; right: 112px; bottom: 156px; width: fit-content; margin: 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: var(--cont-gap, 36px); }   /* row centred; Continue starts at the row's left edge */
 /* Continue button above the main row: the last app's art, "Continue" and its name */
 .pill-cont { display: flex; align-items: center; gap: 22px; transform-origin: left center; border-radius: 999px;
   font-size: var(--cont-size, 34px); padding: var(--cont-pad, 20px) 40px var(--cont-pad, 20px) 24px; }
@@ -287,19 +282,21 @@ html.tvmode .dash-track { will-change: transform; }
 .sel-name-in span { grid-area: 1 / 1; opacity: 0; transform: translateY(8px); transition: opacity var(--sel-fade, 240ms) ease, transform var(--sel-fade, 240ms) ease; }
 .sel-name-in span.on { opacity: 1; transform: none; }
 .focus-title { font-size: 72px; font-weight: 400; margin: 0 0 24px 20px; }
-.row { display: flex; gap: 32px; padding: 28px; border-radius: 44px; background: rgba(0,0,0,.15);
+.row { display: flex; gap: 32px; padding: 28px; border-radius: 48px; background: rgba(0,0,0,.15);
   position: relative; max-width: 1696px; overflow: hidden; }   /* pinned apps beyond the screen scroll into view */
 /* Frosted glass: the dock and every pill and panel blur what's behind them, all the same way.
    Design tweaks › Frosted glass: "Blur" (--dock-blur) and "Tint" (--dock-tint). Focused pills/rows keep their own fill. */
 /* Off by default (as in CleanYourTV: live blur is the costliest effect on a weak TV GPU): plain dark glass.
    Dashboard settings › Frosted glass adds the blur (.tv.frost). */
-.row, .pill, .setting { background: rgba(14,14,20,.55); }
+.row, .pill { background: rgba(14,14,20,.55); }
 .ctx-panel, .toast { background: #14141b; }   /* they sit on top of cards and text: solid without blur */
-.tv.frost :is(.row, .pill:not(.focused), .setting:not(.focused), .ctx-panel, .toast) {
+.tv.frost :is(.row, .pill:not(.focused), .ctx-panel, .toast) {
   background: rgba(255,255,255,var(--dock-tint, .08));
   -webkit-backdrop-filter: blur(var(--dock-blur, 28px)) saturate(140%); backdrop-filter: blur(var(--dock-blur, 28px)) saturate(140%); }
-.row, .setting { border: 1.5px solid rgba(255,255,255,.12); }
-.row > .cardwrap { flex: none; }
+.row { border: 2px solid rgba(255,255,255,.2); }
+.row > .cardwrap { flex: none; --z: var(--row-zoom, 1); }
+.grid .cardwrap { --z: var(--tile-zoom, 1); }
+.cardwrap { border-radius: calc(var(--card-r) * var(--z, 1)); }   /* smaller cards have tighter corners */
 .row > .cardwrap > .card { zoom: var(--row-zoom, 1); }   /* 5+ pinned apps: cards shrink so the row still fits */
 .hidden-empty { font-size: 32px; color: rgba(255,255,255,.6); margin: 0; }
 
@@ -336,18 +333,13 @@ html.tvmode .dash-track { will-change: transform; }
 .art-icon img { width: 128px; height: 128px; }
 .art-icon .initial { font-size: 84px; font-weight: 600; color: rgba(255,255,255,.85); }
 .grid .tile { display: flex; flex-direction: column; align-items: center; gap: 24px;   /* clears the glass highlight */
-  font-size: 26px; color: rgba(255,255,255,.92); }
+  font-size: 26px; color: #fff; }
 /* All apps names: JetBrains Mono. Design tweaks: weight, size, letter spacing. */
 .grid .tile-label { font-family: "JetBrains Mono", Consolas, monospace; font-weight: var(--drawer-label-weight, 400);
   font-size: var(--drawer-label-size, 26px); letter-spacing: var(--drawer-label-track, 0px); }
-.hint { position: absolute; left: 112px; bottom: 60px; font-size: 24px; color: rgba(255,255,255,.8); text-shadow: 0 1px 6px rgba(0,0,0,.8); margin: 0; }
+.hint { position: absolute; left: 112px; bottom: 60px; font-size: calc(28px * var(--small)); color: rgba(255,255,255,.9); text-shadow: 0 1px 6px rgba(0,0,0,.8); margin: 0; }
 
 /* ---------- settings ---------- */
-.settings-list { display: grid; gap: 20px; width: 980px; }
-.setting { display: flex; justify-content: space-between; align-items: center; font-size: 34px; height: 104px; padding: 0 40px; border-radius: 24px; text-align: left; }   /* frosted: see "Frosted glass" */
-.setting.focused { background: #fff; border-color: #fff; color: #000; transform: none; }
-.setting-value { font-size: 30px; padding: 6px 22px; border-radius: 30px; background: rgba(255,255,255,.15); }
-.setting.focused .setting-value { background: #b0101a; color: #fff; }
 
 /* ---------- app placeholder ---------- */
 .app { background: radial-gradient(ellipse at 50% 40%, #2a2a33, #0b0b0e 70%); display: none; }
@@ -400,9 +392,84 @@ html.tvmode .dash-track { will-change: transform; }
 .ctx-list { display: grid; gap: 12px; }
 .ctx-item { display: flex; align-items: center; gap: 22px; text-align: left; font-size: 32px; padding: 22px 30px; border-radius: 22px;
   background: rgba(255,255,255,.07); color: #fff; }
-.ctx-item i { font-style: normal; width: 36px; text-align: center; opacity: .8; }
+.ctx-item i { width: 36px; height: 36px; opacity: .8; } .ctx-item .ico { width: 36px; height: 36px; }
+.art-lib { display: flex; align-items: center; justify-content: center; } .art-lib .ico { width: 72px; height: 72px; }
 .ctx-item.focused { background: #fff; color: #000; transform: none; box-shadow: none; }
 
-.toast { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 10; border: 2px solid rgba(255,255,255,.25);   /* frosted */ padding: 20px 40px; border-radius: 40px; font-size: 28px; }
+.toast { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 10; border: 2px solid rgba(255,255,255,.25);   /* frosted */ padding: 20px 40px; border-radius: 40px; font-size: 28px; }
 .tv.toasting :is(.hint, .drawer-hint) { visibility: hidden; }   /* the message takes their place */
 .player.active ~ .toast { bottom: 300px; }   /* above the info banner */
+
+/* ---------- control center (round button next to Settings) ----------
+   The home screen blurs and dims behind glass tiles, in two columns on the right. TV app: the same picture is
+   made once when it opens (a small blurred copy), so nothing is blurred while it moves. */
+.ico { width: 44px; height: 44px; fill: currentColor; display: block; }   /* Material Symbols, Rounded */
+.pill-ctl { width: 65px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.pill-ctl .ico { width: 38px; height: 38px; }
+.ctl { position: absolute; inset: 0; z-index: 7; visibility: hidden; opacity: 0; background: rgba(6,8,12,var(--ctl-dim));
+  backdrop-filter: blur(var(--ctl-blur)) saturate(140%); transition: opacity 240ms ease-out, visibility 0s 240ms; }
+.ctl.on { visibility: visible; opacity: 1; transition: opacity 240ms ease-out; }
+.ctl-panel { position: absolute; right: 112px; top: 50%; width: 688px; display: grid; grid-template-columns: 1fr 1fr; gap: var(--ctl-gap);
+  transform: translate(60px, -50%); transition: transform 360ms cubic-bezier(.2,.8,.2,1); }
+.ctl.on .ctl-panel { transform: translate(0, -50%); }
+.ctile { position: relative; height: var(--ctl-tile-h); border-radius: var(--ctl-radius); background: rgba(255,255,255,var(--ctl-tint)); color: #fff; text-align: left;
+  transition: transform 160ms ease-out, background 160ms ease-out; }
+.ctile::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px;      /* the lit glass edge */
+  background: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,.14) 30%, rgba(255,255,255,.1) 70%, rgba(255,255,255,.42));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.ctile.wide { grid-column: 1 / 3; height: 136px; border-radius: 68px; }
+.ctile.focused { transform: scale(1.04); background: rgba(255,255,255,calc(var(--ctl-tint) + .14)); box-shadow: 0 0 0 5px #fff; }
+.reduced-motion .ctile.focused { transform: none; }
+.reduced-motion :is(.ctl, .ctl-panel, .ctile) { transition: none; }
+.ctile-ico { position: absolute; left: 28px; top: 28px; width: 88px; height: 88px; border-radius: 50%; background: rgba(255,255,255,.16);
+  display: flex; align-items: center; justify-content: center; }
+.ctile.wide .ctile-ico { left: 24px; top: 24px; }
+.ctile.on .ctile-ico { background: #fff; color: #14141b; }
+.ctile.blue .ctile-ico { background: #3d8bff; color: #fff; }
+.ctile-txt { position: absolute; left: 32px; right: 24px; bottom: 28px; }
+.ctile.wide .ctile-txt { left: 136px; bottom: auto; top: 50%; transform: translateY(-50%); }
+.ctile-txt b { display: block; font-weight: 500; font-size: 30px; line-height: 38px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile-txt span { display: block; font-size: calc(28px * var(--small)); line-height: 34px; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctile-bar { position: absolute; right: 44px; top: 61px; width: 310px; height: 14px; border-radius: 7px; background: rgba(255,255,255,.18); overflow: hidden; }
+.ctile-bar i { display: block; height: 100%; border-radius: 7px; background: #fff; }
+.ctile.muted .ctile-bar i { background: rgba(255,255,255,.4); }
+.ctl-slider { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 10px 0; font-size: 14px; }
+.ctl-slider input { grid-column: 1 / 3; width: 100%; accent-color: #ffc85a; }
+
+/* ---- Dashboard settings: Material 3 Expressive, 1 dp = 2 px. Every colour is a --m3-* role worked out from the wallpaper. */
+.tv.has-wall .m3.settings, .m3.settings { padding: 0; color: var(--m3-on-surface); }
+.m3::before { content: ''; position: absolute; inset: 0; background: var(--m3-surface); opacity: var(--set-tint); }
+.m3-side { position: absolute; left: 112px; top: 68px; width: 560px; }
+.m3-side h1 { margin: 0; font-size: 60px; font-weight: 400; line-height: 76px; white-space: nowrap; }
+.m3-side p { margin: 24px 0 0; font-size: 30px; line-height: 44px; color: var(--m3-on-surface-variant); }
+.m3-list { position: absolute; left: 760px; top: 56px; width: 1048px; height: 960px; overflow: hidden; }
+.m3-group { display: grid; gap: 4px; padding-bottom: 20px; }
+.m3-group h2 { margin: 0; height: 60px; padding: 0 32px 12px; display: flex; align-items: flex-end; font-size: 28px; line-height: 36px; font-weight: 400; color: var(--m3-primary); }
+.m3-row { position: relative; z-index: 0; display: flex; align-items: center; gap: 28px; height: var(--set-row); padding: 0 36px 0 24px; text-align: left; color: var(--m3-on-surface); border: 0; border-radius: 8px; }
+.m3-row::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--m3-card); opacity: var(--set-card); }
+.m3-row:nth-child(2) { border-top-left-radius: var(--set-radius); border-top-right-radius: var(--set-radius); }
+.m3-row:last-child { border-bottom-left-radius: var(--set-radius); border-bottom-right-radius: var(--set-radius); }
+.m3-ico { flex: none; width: 68px; height: 68px; padding: 15px; border-radius: 50%; background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
+.m3-ico .ico, .m3-next .ico, .m3-switch .ico { display: block; width: 100%; height: 100%; }
+.m3-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 32px; line-height: 40px; }
+.m3-text small { font-size: 26px; line-height: 34px; color: var(--m3-on-surface-variant); }
+.m3-text small:empty { display: none; }
+.m3-next { flex: none; width: 44px; height: 44px; color: var(--m3-on-surface-variant); }
+.m3-switch { flex: none; position: relative; width: 104px; height: 64px; border-radius: 32px; background: var(--m3-track); border: 4px solid var(--m3-outline); }
+.m3-switch i { position: absolute; left: 12px; top: 12px; width: 32px; height: 32px; border-radius: 50%; background: var(--m3-outline); transition: transform var(--dur-switch, 160ms) cubic-bezier(.2,0,0,1); }
+.m3-switch b { display: block; opacity: 0; width: 100%; height: 100%; padding: 3px; color: var(--m3-primary); }
+.m3-row[data-on="true"] .m3-switch { background: var(--m3-primary); border-color: var(--m3-primary); }
+.m3-row[data-on="true"] .m3-switch i { background: var(--m3-on-primary); transform: translateX(40px) scale(1.5); }
+.m3-row[data-on="true"] .m3-switch b { opacity: 1; }
+/* Focus: the whole card takes the accent colour and rounds off on every side */
+.m3-row.focused { background: none; transform: none; box-shadow: none; border-radius: var(--set-radius); color: var(--m3-on-primary); }
+.m3-row.focused::before { background: var(--m3-primary); opacity: 1; }
+.m3-row.focused :is(small, .m3-next) { color: var(--m3-on-primary); }
+.m3-row.focused .m3-ico { background: var(--m3-on-primary); color: var(--m3-primary); }
+.m3-row.focused .m3-switch { background: transparent; border-color: var(--m3-on-primary); }
+.m3-row.focused .m3-switch i { background: var(--m3-on-primary); }
+.m3-row.focused[data-on="true"] .m3-switch { background: var(--m3-on-primary); }
+.m3-row.focused[data-on="true"] .m3-switch i { background: var(--m3-primary); }
+.m3-row.focused[data-on="true"] .m3-switch b { color: var(--m3-on-primary); }
+.m3-row.unavailable .m3-switch { opacity: .38; }
+.reduced-motion .m3-switch i { transition: none; }

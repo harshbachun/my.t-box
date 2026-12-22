@@ -1,5 +1,8 @@
 package mu.harsh.myt.mockup;
 
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -48,9 +51,9 @@ final class Views {
 
     /** Greeting, clock, date and the optional stats line. */
     static final class Head extends View {
-        private final Ui.Css hello = new Ui.Css(Ui.outfit, 24, .25f, Ui.white(.8f)), big = new Ui.Css(Ui.clock, 92, 0, Color.WHITE),
-                ap = new Ui.Css(Ui.outfit, 30, 0, Color.WHITE), day = new Ui.Css(Ui.outfit, 26, .15f, Color.WHITE),
-                stat = new Ui.Css(Ui.outfit, 24, .06f, Ui.white(.78f));
+        private final Ui.Css hello = new Ui.Css(Ui.outfit, 28, .25f, Ui.white(.9f)), big = new Ui.Css(Ui.clock, 92, 0, Color.WHITE),
+                ap = new Ui.Css(Ui.outfit, 30, 0, Color.WHITE), day = new Ui.Css(Ui.outfit, 28, .15f, Color.WHITE),
+                stat = new Ui.Css(Ui.outfit, 28, .06f, Ui.white(.9f));
         private final Paint p = new Paint();
         private String greeting = "", clock = "", ampm = "", date = "";
         private Drawable[] icons = { };
@@ -82,11 +85,11 @@ final class Views {
             y += s(92 + 16);
             x = 0;
             for (int i = 0; i < stats.length; i++) {
-                int l = Math.round(x), t = Math.round(y + stat.line / 2 - s(14)), n = Ui.px(28);
+                int l = Math.round(x), t = Math.round(y + stat.line / 2 - s(16)), n = Ui.px(32);
                 icons[i].setBounds(l, t, l + n, t + n);
                 icons[i].draw(c);
-                stat.draw(c, stats[i], x + s(36), y);
-                x += s(36 + 30) + stat.width(stats[i]);
+                stat.draw(c, stats[i], x + s(40), y);
+                x += s(40 + 30) + stat.width(stats[i]);
             }
         }
     }
@@ -94,24 +97,30 @@ final class Views {
     /** A round button: network, Settings, and Continue with its app. */
     static final class Pill extends Plate {
         private final Ui.Css css;
-        private final boolean port;                       // the network pill's little port icon
+        private Drawable lead;                            // a picture before the text: the network
+        private int leadId;
         private String text, name = "";
         private Bitmap art;
+        private Drawable icon;                            // a round button with only a picture
         boolean on;
 
-        Pill(Context c, String text, boolean port, float size) {
+        Pill(Context c, String text, float size) {
             super(c);
-            this.text = text; this.port = port;
+            this.text = text;
             css = new Ui.Css(Ui.sans, size, 0, Color.WHITE);
         }
         boolean text(String t) { if (t.equals(text)) return false; text = t; invalidate(); return true; }
         void app(Bitmap art, String name) { this.art = art; this.name = css.fit(name, s(520)); invalidate(); }
 
+        void lead(int res) { if (res != leadId) { leadId = res; lead = getContext().getDrawable(res).mutate(); invalidate(); } }
+        Pill icon(int res) { icon = getContext().getDrawable(res).mutate(); return this; }
+
         /** Width it wants, in design units. */
         float wide() {
+            if (icon != null) return high();
             float w = css.width(text) / Ui.s;
             if (art != null) return 2 + 24 + 101 + 22 + w + 22 + css.width(name) / Ui.s + 40 + 2;
-            return (port ? 40 : 0) + w + 76;
+            return (lead != null ? 46 : 0) + w + 76;
         }
         float high() { return art != null ? 101 : css.line / Ui.s + 32; }
 
@@ -123,6 +132,13 @@ final class Views {
             if (on) fill(c, rad, Color.WHITE);
             else { plate(c, rad, PLATE); Ui.border(c, r, rad, 2, Ui.white(.4f), p); }
             int ink = on ? Color.BLACK : Color.WHITE;
+            if (icon != null) {
+                int n = Ui.px(38), l = Math.round((r.width() - n) / 2), t = Math.round((r.height() - n) / 2);
+                icon.setTint(ink);
+                icon.setBounds(l, t, l + n, t + n);
+                icon.draw(c);
+                return;
+            }
             if (art != null) {
                 float x = s(26);
                 r.set(x - 1, cy - s(28.5f) - 1, x + s(100.8f) + 1, cy + s(28.5f) + 1);
@@ -135,14 +151,12 @@ final class Views {
                 return;
             }
             float x = s(38);
-            if (port) {
-                float t = cy - s(9);
-                r.set(x, t, x + s(26), t + s(18));
-                Ui.border(c, r, s(4), 3, ink, p);
-                c.drawRect(x + s(9), t + s(12), x + s(17), t + s(15), p);
-                c.drawRect(x + s(9), t + s(12), x + s(12), t + s(18), p);
-                c.drawRect(x + s(14), t + s(12), x + s(17), t + s(18), p);
-                x += s(40);
+            if (lead != null) {
+                int n = Ui.px(36), l = Math.round(x), t = Math.round(cy - n / 2f);
+                lead.setTint(ink);
+                lead.setBounds(l, t, l + n, t + n);
+                lead.draw(c);
+                x += s(46);
             }
             css.mid(c, text, x, cy, ink);
         }
@@ -153,8 +167,8 @@ final class Views {
         Tray(Context c) { super(c); }
         @Override protected void onDraw(Canvas c) {
             r.set(0, 0, getWidth(), getHeight());
-            plate(c, s(44), PLATE);
-            Ui.border(c, r, s(44), 1.5f, Ui.white(.12f), p);
+            plate(c, s(48), PLATE);
+            Ui.border(c, r, s(48), 2, Ui.white(.2f), p);
         }
     }
 
@@ -188,10 +202,10 @@ final class Views {
 
     /** The glass highlight: drawn once, at its focused size, into its own GPU layer; then only ever moved. */
     static final class Glass extends View {
-        private static final float K = Art.FOCUS;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
         float w, h;                                       // the card it's made for, design units
+        private float k = 1;                              // how much that card grows when selected
 
         Glass(Context c) { super(c); setLayerType(LAYER_TYPE_HARDWARE, null); }
 
@@ -200,13 +214,13 @@ final class Views {
 
         void fit(float cardW, float cardH, float scale) {
             if (cardW == w && cardH == h && getWidth() > 0) return;
-            w = cardW; h = cardH;
+            w = cardW; h = cardH; k = scale;
             Ui.replace(this, 0, 0, outer(w, scale), outer(h, scale));
             invalidate();
         }
 
         @Override protected void onDraw(Canvas c) {
-            float in = s(2), rad = s(38 * K), b = 3 * K;
+            float in = s(2), rad = s((Art.RADIUS * w / Art.W + 10) * k), b = 3 * k;   // the card's own corner + the gap: parallel curves
             r.set(in, in, getWidth() - in, getHeight() - in);
             float cx = r.centerX(), cy = r.centerY(), d = (r.width() + r.height()) / 4;     // 135 degrees, corner to corner
             p.setColor(Color.WHITE);
@@ -218,13 +232,13 @@ final class Views {
             float e = s(b), ir = rad - e;                 // light catching the inner top edge
             Path inner = new Path(), lower = new Path();
             inner.addRoundRect(r.left + e, r.top + e, r.right - e, r.bottom - e, ir, ir, Path.Direction.CW);
-            inner.offset(0, s(K), lower);
+            inner.offset(0, s(k), lower);
             inner.op(lower, Path.Op.DIFFERENCE);
             p.setColor(Ui.white(.5f));
             c.drawPath(inner, p);
-            float o = s(K);                               // thin dark line outside, for light backgrounds
+            float o = s(k);                               // thin dark line outside, for light backgrounds
             r.inset(-o, -o);
-            Ui.border(c, r, rad + o, K, Ui.black(.25f), p);
+            Ui.border(c, r, rad + o, k, Ui.black(.25f), p);
         }
     }
 
@@ -256,22 +270,11 @@ final class Views {
         @Override public boolean hasOverlappingRendering() { return false; }
     }
 
-    /** "All apps" with its arrow, at the bottom of the main screen. */
-    static final class Hint extends View {
-        private final Ui.Css css = new Ui.Css(Ui.sans, 22, .25f, Ui.white(.75f)).shadow(1, 6, Ui.black(.8f));
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Hint(Context c) { super(c); }
-        @Override protected void onDraw(Canvas c) {
-            Ui.chevron(c, getWidth() / 2f, s(9 + 6), 18, Ui.white(.75f), p);
-            css.draw(c, "ALL APPS", (getWidth() - css.width("ALL APPS")) / 2, s(28 + 6));
-        }
-    }
-
-    /** The settings list's "more below" arrow. */
+    /** The "more below" arrow: All apps under the main screen, and more settings. */
     static final class More extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        More(Context c) { super(c); }
-        @Override protected void onDraw(Canvas c) { Ui.chevron(c, getWidth() / 2f, getHeight() / 2f, 16, Ui.white(.6f), p); }
+        private final Drawable down;
+        More(Context c, float alpha) { super(c); down = c.getDrawable(R.drawable.ms_down).mutate(); down.setTint(Ui.white(alpha)); }
+        @Override protected void onDraw(Canvas c) { down.setBounds(0, 0, getWidth(), getHeight()); down.draw(c); }
     }
 
     // ---- All apps and the App library -------------------------------------------------------------------
@@ -282,7 +285,7 @@ final class Views {
         private final boolean library;
         private final float high;                         // of the window onto the tiles
         private final FrameLayout content;
-        private final Ui.Css label = new Ui.Css(Ui.mono, 26, 0, Ui.white(.92f)), state = new Ui.Css(Ui.sans, 20, .08f, Color.WHITE);
+        private final Ui.Css label = new Ui.Css(Ui.mono, 26, 0, Color.WHITE), state = new Ui.Css(Ui.sans, 22, .04f, Color.WHITE);
         final List<Card> cards = new ArrayList<>();
         private final List<Ui.Label> states = new ArrayList<>();
         int cols = 4;
@@ -329,7 +332,7 @@ final class Views {
         void removed(int i, boolean gone) {
             cards.get(i).faded(gone ? .4f : 1);
             states.get(i).text(gone ? "REMOVED · OK ADDS BACK" : "IN ALL APPS");
-            states.get(i).color(gone ? 0xFFFFD27A : Ui.white(.6f));
+            states.get(i).color(gone ? 0xFFFFD27A : Ui.white(.8f));
         }
 
         void reveal(int i) {
@@ -343,42 +346,112 @@ final class Views {
     // ---- settings ------------------------------------------------------------------------------------------
 
     /** One settings row. The view is 6 units larger on every side than the row, for the focus ring. */
-    static final class Setting extends Plate {
-        static final float W = 956, H = 104, STEP = 124;
+    /** One card of the Material 3 settings list. Cards in a group join up: small corners between them, big ones outside. */
+    static final class Setting extends View {
+        static final float W = 1048, H = 112, GAP = 4, HEAD = 60, FOOT = 20, RADIUS = 36, CARD = .9f;
+        static final int PLAIN = 0, SWITCH = 1, NEXT = 2;
+        static boolean still;                                   // Reduced motion
         final String id;
+        float y;                                                // its place in the list
+        final boolean first, last;
         private final String name;
-        private final Drawable icon;
-        private final Ui.Css big = new Ui.Css(Ui.sans, 34, 0, Color.WHITE), small = new Ui.Css(Ui.sans, 30, 0, Color.WHITE);
+        private final int kind;
+        private final Drawable icon, check, next;
+        private final Ui.Css big = new Ui.Css(Ui.sans, 32, 0, Color.WHITE), small = new Ui.Css(Ui.sans, 26, 0, Color.WHITE);
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final Path shape = new Path();
         private String value = "";
-        private boolean on, weak;
+        private boolean on, state, weak;
+        private float thumb;                                    // 0 off, 1 on
+        private ValueAnimator slide;
 
-        Setting(Context c, String id, String name, int icon) {
+        Setting(Context c, String id, String name, int icon, int kind, boolean first, boolean last) {
             super(c);
-            this.id = id; this.name = name;
-            this.icon = icon == 0 ? null : c.getDrawable(icon).mutate();
+            this.id = id; this.name = name; this.kind = kind; this.first = first; this.last = last;
+            this.icon = c.getDrawable(icon).mutate();
+            check = kind == SWITCH ? c.getDrawable(R.drawable.ms_check).mutate() : null;
+            next = kind == NEXT ? c.getDrawable(R.drawable.ms_next).mutate() : null;
         }
-        void value(String v, boolean weak) { if (!v.equals(value) || weak != this.weak) { value = v; this.weak = weak; invalidate(); } }
+        void value(String v, boolean state, boolean weak) {
+            if (v.equals(value) && state == this.state && weak == this.weak) return;
+            value = v; this.weak = weak;
+            if (state != this.state) {
+                this.state = state;
+                if (slide != null) slide.cancel();
+                if (on && isShown() && !still) {
+                    slide = ValueAnimator.ofFloat(thumb, state ? 1 : 0).setDuration(160);
+                    slide.setInterpolator(Ui.SLIDE);
+                    slide.addUpdateListener(a -> { thumb = (Float) a.getAnimatedValue(); invalidate(); });
+                    slide.start();
+                } else thumb = state ? 1 : 0;
+            }
+            invalidate();
+        }
         void focus(boolean f) { if (on != f) { on = f; invalidate(); } }
 
+        @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+            float a = s(first ? RADIUS : 8), b = s(last ? RADIUS : 8);
+            shape.reset();
+            shape.addRoundRect(0, 0, w, h, new float[] { a, a, a, a, b, b, b, b }, Path.Direction.CW);
+        }
+        private void put(Canvas c, Drawable d, float cx, float cy, float size, int color) {
+            int l = Math.round(cx - size / 2), t = Math.round(cy - size / 2), n = Math.round(size);
+            d.setTint(color); d.setBounds(l, t, l + n, t + n); d.draw(c);
+        }
+
         @Override protected void onDraw(Canvas c) {
-            float d = s(6), cy = getHeight() / 2f;
-            r.set(d, d, getWidth() - d, getHeight() - d);
-            if (on) { r.inset(-d, -d); fill(c, s(30), Color.WHITE); }
-            else { plate(c, s(24), PLATE); Ui.border(c, r, s(24), 1.5f, Ui.white(.12f), p); }
-            int ink = on ? Color.BLACK : Color.WHITE;
-            float x = s(6 + 1.5f + 40);
-            if (icon != null) {
-                int l = Math.round(x), t = Math.round(cy - s(18)), n = Ui.px(36);
-                icon.setTint(ink);
-                icon.setBounds(l, t, l + n, t + n);
-                icon.draw(c);
-                x += s(54);
+            Tone t = Tone.now;
+            float cy = getHeight() / 2f, w = getWidth(), x = s(24 + 34);
+            if (on) { p.setColor(t.primary); r.set(0, 0, w, getHeight()); c.drawRoundRect(r, s(RADIUS), s(RADIUS), p); }
+            else { p.setColor(Math.round(CARD * 255) << 24 | t.card & 0xFFFFFF); c.drawPath(shape, p); }
+            p.setColor(on ? t.onPrimary : t.icon);
+            c.drawCircle(x, cy, s(34), p);
+            put(c, icon, x, cy, s(38), on ? t.primary : t.onIcon);
+            x = s(120);
+            if (value.isEmpty()) big.mid(c, name, x, cy, on ? t.onPrimary : t.text);
+            else {
+                big.mid(c, name, x, cy - s(18), on ? t.onPrimary : t.text);
+                small.mid(c, small.fit(value, w - x - s(160)), x, cy + s(21), on ? t.onPrimary : t.soft);
             }
-            big.mid(c, name, x, cy, ink);
-            float right = getWidth() - s(6 + 1.5f + 40), hh = small.line / 2 + s(6), a = weak ? .6f : 1;
-            r.set(right - small.width(value) - s(44), cy - hh, right, cy + hh);
-            fill(c, Math.min(s(30), hh), on ? (Math.round(a * 255) << 24 | RED & 0xFFFFFF) : Ui.white(.15f * a));
-            small.mid(c, value, r.left + s(22), cy, Ui.white(a));
+            if (next != null) put(c, next, w - s(36 + 22), cy, s(44), on ? t.onPrimary : t.soft);
+            if (kind == SWITCH) toggle(c, t, w - s(36 + 104), cy);
+        }
+
+        private void toggle(Canvas c, Tone t, float x, float cy) {
+            int fade = weak ? 97 : 255;
+            int full = on ? t.onPrimary : t.primary, line = on ? t.onPrimary : t.outline;
+            r.set(x, cy - s(32), x + s(104), cy + s(32));
+            if (state) { p.setColor(full); c.drawRoundRect(r, s(32), s(32), p); }
+            else {
+                if (!on) { p.setColor(t.track); p.setAlpha(fade); c.drawRoundRect(r, s(32), s(32), p); }
+                Ui.border(c, r, s(32), 4, fade << 24 | line & 0xFFFFFF, p);
+            }
+            float cx = x + s(32 + 40 * thumb);
+            p.setColor(state ? on ? t.primary : t.onPrimary : line);
+            p.setAlpha(fade);
+            c.drawCircle(cx, cy, s(16 + 8 * thumb), p);
+            if (state) put(c, check, cx, cy, s(39) * thumb, full);
+        }
+    }
+
+    /** Text that wraps, 44 apart: what the focused setting does. */
+    static final class Words extends View {
+        private final TextPaint p = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private String text = "";
+        private StaticLayout lines;
+        Words(Context c) { super(c); p.setTypeface(Ui.sans); p.setTextSize(s(30)); }
+        void text(String t) {
+            if (t.equals(text)) return;
+            text = t; lines = null; invalidate();
+        }
+        @Override protected void onDraw(Canvas c) {
+            p.setColor(Tone.now.soft);
+            if (lines == null) {
+                float own = p.getFontMetrics().descent - p.getFontMetrics().ascent;
+                lines = StaticLayout.Builder.obtain(text, 0, text.length(), p, getWidth()).setIncludePad(false).setLineSpacing(s(44) - own, 1).build();
+            }
+            lines.draw(c);
         }
     }
 
@@ -455,7 +528,7 @@ final class Views {
         void text(String t) {
             text = css.fit(t, s(1600));
             float w = css.width(text) / Ui.s + 84, h = css.line / Ui.s + 44;
-            Ui.replace(this, (1920 - w) / 2, 1080 - 80 - h, w, h);
+            Ui.replace(this, (1920 - w) / 2, 1080 - 40 - h, w, h);
             invalidate();
         }
         @Override protected void onDraw(Canvas c) {

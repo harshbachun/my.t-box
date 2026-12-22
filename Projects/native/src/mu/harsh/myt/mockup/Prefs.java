@@ -42,7 +42,7 @@ final class Prefs {
             JSONObject o = new JSONObject();
             o.put("clockMode", clock).put("sound", sound).put("greet", greet).put("greetName", greetName)
                     .put("stats", stats).put("statCpu", statCpu).put("statMem", statMem).put("statStorage", statStorage)
-                    .put("wall", wall).put("frost", frost).put("reducedMotion", reduced).put("cols", cols)
+                    .put("wall", wall).put("photo", true).put("frost", frost).put("reducedMotion", reduced).put("cols", cols)
                     .put("pins", new JSONArray(pins)).put("hidden", new JSONObject(hidden)).put("lastCard", lastCard);
             if (lastApp != null) o.put("lastApp", lastApp);
             sp.edit().putString("all", o.toString()).apply();
@@ -59,7 +59,9 @@ final class Prefs {
         statCpu = o.optBoolean("statCpu", statCpu);
         statMem = o.optBoolean("statMem", statMem);
         statStorage = o.optBoolean("statStorage", statStorage);
-        wall = "glow".equals(o.optString("wall")) ? "glow" : "default";
+        String w = o.optString("wall");
+        // Settings from before the Le Morne photo (3.4) switch to it once; after that your choice stays.
+        wall = o.has("photo") && (w.equals("glow") || w.equals("blue")) ? w : "default";
         frost = o.optBoolean("frost", frost);
         reduced = o.optBoolean("reducedMotion", reduced);
         cols = Math.max(4, Math.min(7, o.optInt("cols", cols)));

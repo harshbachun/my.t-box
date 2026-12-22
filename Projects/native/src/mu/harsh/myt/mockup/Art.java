@@ -44,7 +44,7 @@ final class Art {
         String n = name.trim();
         return new Art(Kind.LETTER, null, n.isEmpty() ? "?" : n.substring(0, 1).toUpperCase(java.util.Locale.ROOT), null);
     }
-    static Art library(Context c) { return new Art(Kind.LIBRARY, null, null, c.getDrawable(R.drawable.ic_library).mutate()); }
+    static Art library(Context c) { return new Art(Kind.LIBRARY, null, null, c.getDrawable(R.drawable.ms_library).mutate()); }
 
     static Art asset(Context c, String file, boolean isIcon, String name) {
         try (InputStream in = c.getAssets().open(file)) {
@@ -108,7 +108,7 @@ final class Art {
             }
             case LIBRARY:
                 c.drawColor(Ui.white(.08f));
-                glyph.setBounds(Math.round(W / 2 - 22), Math.round(H / 2 - 22), Math.round(W / 2 + 22), Math.round(H / 2 + 22));
+                glyph.setBounds(Math.round(W / 2 - 36), Math.round(H / 2 - 36), Math.round(W / 2 + 36), Math.round(H / 2 + 36));
                 glyph.draw(c);
                 break;
         }

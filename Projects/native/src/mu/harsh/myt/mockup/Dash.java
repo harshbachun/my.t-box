@@ -1,11 +1,17 @@
 package mu.harsh.myt.mockup;
 
 import android.app.ActivityManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Environment;
@@ -49,10 +55,10 @@ final class Dash extends FrameLayout {
     // screens
     private static final int MAIN = 0, SETTINGS = 1, STATS = 2, LIBRARY = 3;
     // places on the main screen
-    private static final int NET = 0, SET = 1, CONT = 2, CARD = 3, TILE = 4;
+    private static final int NET = 0, SET = 1, CONT = 2, CARD = 3, TILE = 4, CTL = 5;
 
     private static final long HOLD_MS = 500, IDLE_MS = 30000, TOAST_MS = 2200, STATS_MS = 3000;
-    private static final int BOTTOM = 880;                      // the main row's lower edge
+    private static final int BOTTOM = 924;                      // the main row's lower edge
 
     private final MainActivity act;
     private final Prefs prefs;
@@ -69,9 +75,9 @@ final class Dash extends FrameLayout {
     private final FrameLayout track, dock;
     private final View dim;
     private final Views.Head head;
-    private final Views.Pill net, set, cont;
+    private final Views.Pill net, set, cont, ctlButton;
     private final Views.Tray tray;
-    private final Views.Hint hint;
+    private final Views.More hint;
     private final Views.Glass glass;
     private final Views.Name name;
     private final Views.Grid grid;
@@ -90,6 +96,8 @@ final class Dash extends FrameLayout {
     private final View menuDim;
     private final Views.Menu menu;
     private final Views.Toast toast;
+    private final Ctl ctl;
+    private final AudioManager audio;
 
     // state
     private final List<Integer> stack = new ArrayList<>(Arrays.asList(MAIN));
@@ -114,13 +122,14 @@ final class Dash extends FrameLayout {
 
         track = Ui.place(this, Ui.layer(act), 0, 0, 1920, 2160);
         head = Ui.place(track, new Views.Head(act), 112, 68, 1200, 240);
-        net = Ui.place(track, new Views.Pill(act, "Ethernet", true, 28), 0, 112, 10, 10);
-        set = Ui.place(track, new Views.Pill(act, "Settings", false, 28), 0, 112, 10, 10);
-        hint = Ui.place(track, new Views.Hint(act), 660, 968, 600, 72);
+        net = Ui.place(track, new Views.Pill(act, "Ethernet", 28), 0, 112, 10, 10);
+        set = Ui.place(track, new Views.Pill(act, "Settings", 28), 0, 112, 10, 10);
+        ctlButton = Ui.place(track, new Views.Pill(act, "", 28).icon(R.drawable.ms_ctl), 0, 112, 10, 10);
+        hint = Ui.place(track, new Views.More(act, .9f), 936, 1000, 48, 48);     // Down opens All apps
         hints.add(hint);
         dock = Ui.place(track, Ui.layer(act), 0, 0, 1920, 1080);
         tray = Ui.place(dock, new Views.Tray(act), 0, 0, 10, 10);
-        cont = Ui.place(dock, new Views.Pill(act, "Continue", false, 34), 0, 0, 10, 10);
+        cont = Ui.place(dock, new Views.Pill(act, "Continue", 34), 0, 0, 10, 10);
         FrameLayout drawer = Ui.place(track, Ui.layer(act), 0, 1080, 1920, 1080);
         title(drawer, "All apps");
         grid = Ui.place(drawer, new Views.Grid(act, false, 868), Views.Grid.LEFT - 20, Views.Grid.TOP - 20, 1736, 868);
@@ -129,17 +138,21 @@ final class Dash extends FrameLayout {
         name = Ui.place(track, new Views.Name(act), 0, 0, Views.Name.W, Views.Name.H);
         name.setAlpha(0);
 
-        settingsPage = page("Dashboard settings", "These change this dashboard only. System settings opens the box's own Settings.");
-        statsPage = page("Stats line", "Refreshes every few seconds, only while the dashboard is on screen · Back returns");
+        settingsPage = panel("Dashboard settings");
+        statsPage = panel("Stats line");
         libraryPage = page("App library", "OK adds an app back to All apps, or removes it · Back returns");
         library = Ui.place(libraryPage, new Views.Grid(act, true, 760), Views.Grid.LEFT - 20, Views.Grid.TOP - 20, 1736, 760);
         buildSettings();
+        recolour();
 
         menuDim = Ui.place(this, new View(act), 0, 0, 1920, 1080);
         menuDim.setBackgroundColor(Ui.black(.5f));
         menuDim.setVisibility(INVISIBLE);
         menu = Ui.place(this, new Views.Menu(act), 640, 300, Views.Menu.W, 400);
         menu.setVisibility(INVISIBLE);
+        audio = (AudioManager) act.getSystemService(Context.AUDIO_SERVICE);
+        ctl = Ui.place(this, new Ctl(act, "=volume", "net", "bluetooth", "sound", "wall", "=dash"), 0, 0, 1920, 1080);
+        ctl.setVisibility(INVISIBLE);
         toast = Ui.place(this, new Views.Toast(act), 0, 0, 10, 10);
         toast.setVisibility(INVISIBLE);
 
@@ -165,7 +178,7 @@ final class Dash extends FrameLayout {
         FrameLayout p = Ui.place(this, Ui.layer(act), 0, 0, 1920, 1080);
         p.setVisibility(INVISIBLE);
         title(p, title);
-        Ui.Css css = new Ui.Css(Ui.sans, 24, 0, Ui.white(.8f)).shadow(1, 6, Ui.black(.8f));
+        Ui.Css css = new Ui.Css(Ui.sans, 28, 0, Ui.white(.9f)).shadow(1, 6, Ui.black(.8f));
         Ui.Label l = Ui.place(p, new Ui.Label(act, css, false), 112, 1020 - css.line / Ui.s, 1696, css.line / Ui.s + 8).text(hint);
         hints.add(l);
         return p;
@@ -263,7 +276,11 @@ final class Dash extends FrameLayout {
     }
 
     private void placePills() {
-        float w = set.wide(), h = set.high(), x = 1808 - w;
+        float h = ctlButton.high(), w = ctlButton.wide(), x = 1808 - w;
+        Ui.replace(ctlButton, x, 112, w, h);
+        w = set.wide();
+        x -= 20 + w;
+        h = set.high();
         Ui.replace(set, x, 112, w, h);
         w = net.wide();
         Ui.replace(net, x - 20 - w, 112, w, h);
@@ -290,16 +307,18 @@ final class Dash extends FrameLayout {
             case MAIN: focusMain(); break;
             case SETTINGS: {
                 for (int i = 0; i < settings.size(); i++) settings.get(i).focus(i == setAt);
-                // six whole rows are visible; the list moves only when the focus would leave them
-                float t = setAt * Views.Setting.STEP, b = t + Views.Setting.H + 24, now = settingsList.getTag() == null ? 0 : (Float) settingsList.getTag();
-                if (t < now) now = t; else if (b > now + 748) now = b - 748;
+                // the list moves only when the focus would leave it; 64: the next card peeks out
+                Views.Setting v = settings.get(setAt);
+                float t = v.y - (v.first ? Views.Setting.HEAD : 4), b = v.y + Views.Setting.H + (v.last ? Views.Setting.FOOT : 64),
+                        now = settingsList.getTag() == null ? 0 : (Float) settingsList.getTag();
+                if (t < now) now = t; else if (b > now + LIST) now = b - LIST;
                 settingsList.setTag(now);
                 settingsList.setTranslationY(-Ui.px(now));
-                for (Views.Setting v : settings) v.scrolled(Ui.px(now));
-                more.setVisibility(now + 748 < settings.size() * Views.Setting.STEP - 20 + 24 - 1 ? VISIBLE : INVISIBLE);
+                more.setVisibility(now + LIST < listEnd - 1 ? VISIBLE : INVISIBLE);
+                settingInfo.text(info(v.id));
                 break;
             }
-            case STATS: for (int i = 0; i < statRows.size(); i++) statRows.get(i).focus(i == statAt); break;
+            case STATS: for (int i = 0; i < statRows.size(); i++) statRows.get(i).focus(i == statAt); statInfo.text(info(statRows.get(statAt).id)); break;
             case LIBRARY: {
                 for (int i = 0; i < library.cards.size(); i++) {
                     Views.Card v = library.cards.get(i);
@@ -323,6 +342,7 @@ final class Dash extends FrameLayout {
         }
         scalePill(net, zone == NET);
         scalePill(set, zone == SET);
+        scalePill(ctlButton, zone == CTL);
         scalePill(cont, zone == CONT);
         for (Map.Entry<String, Views.Card> e : cards.entrySet()) {
             boolean lifted = e.getKey().equals(moving), on = zone == CARD && e.getKey().equals(card);
@@ -417,7 +437,7 @@ final class Dash extends FrameLayout {
     }
 
     private boolean canMenu() {
-        return screen() == MAIN && !menuOpen && moving == null
+        return screen() == MAIN && !ctlOpen && !menuOpen && moving == null
                 && (zone == SET || zone == CARD || (zone == TILE && tiles.get(tile) != libraryTile));
     }
 
@@ -429,6 +449,7 @@ final class Dash extends FrameLayout {
     }
 
     private void handle(int k) {
+        if (ctlOpen) { ctlKey(k); return; }
         if (menuOpen) { menuKey(k); return; }
         if (moving != null) { moveKey(k); return; }
         if (k == BACK) { back(); return; }
@@ -473,7 +494,10 @@ final class Dash extends FrameLayout {
                 if (k == RIGHT) zone = SET; else if (k == DOWN) zone = below; else return false;
                 return true;
             case SET:
-                if (k == LEFT) zone = NET; else if (k == DOWN) zone = below; else return false;
+                if (k == LEFT) zone = NET; else if (k == RIGHT) zone = CTL; else if (k == DOWN) zone = below; else return false;
+                return true;
+            case CTL:
+                if (k == LEFT) zone = SET; else if (k == DOWN) zone = below; else return false;
                 return true;
             case CONT:
                 if (k == UP) zone = SET; else if (k == DOWN) zone = CARD; else return false;
@@ -508,6 +532,7 @@ final class Dash extends FrameLayout {
     /** The Home button while the dashboard is Home: back to the main row, on the last card. */
     void home() {
         if (wake()) return;
+        if (ctlOpen) closeCtl(false);
         if (menuOpen) closeMenu(false);
         if (moving != null) putDown();
         play(Sounds.HOME);
@@ -531,6 +556,7 @@ final class Dash extends FrameLayout {
                 if (!act.open(apps.network())) toast("Network settings aren't available");
                 break;
             case SET: play(Sounds.SELECT); systemSettings(); break;
+            case CTL: openCtl(); break;
             case CONT: open(contApp); break;
             case CARD: open(row.get(index(row, card))); break;
             case TILE: if (tiles.get(tile) == libraryTile) openLibrary(); else open(tiles.get(tile)); break;
@@ -561,13 +587,13 @@ final class Dash extends FrameLayout {
         String id = fromRow ? a.id : apps.idFor(a.pkg);
         boolean myt = id.equals("myt");
         List<Views.Item> items = new ArrayList<>();
-        items.add(new Views.Item(R.drawable.ic_open, "Open", () -> open(a)));
+        items.add(new Views.Item(R.drawable.ms_open, "Open", () -> open(a)));
         if (!myt) items.add(prefs.pins.contains(id)
-                ? new Views.Item(R.drawable.ic_minus, "Remove from main row", () -> unpin(id, a.name))
-                : new Views.Item(R.drawable.ic_plus, "Add to main row", () -> pin(id, a.name)));
-        if (fromRow && !myt && row.size() > 2) items.add(new Views.Item(R.drawable.ic_swap, "Move", () -> pickUp(id)));
-        if (!fromRow) items.add(new Views.Item(R.drawable.ic_block, "Remove from All apps", () -> hide(a)));
-        items.add(new Views.Item(R.drawable.ic_info, "App info", () -> {
+                ? new Views.Item(R.drawable.ms_minus, "Remove from main row", () -> unpin(id, a.name))
+                : new Views.Item(R.drawable.ms_plus, "Add to main row", () -> pin(id, a.name)));
+        if (fromRow && !myt && row.size() > 2) items.add(new Views.Item(R.drawable.ms_swap, "Move", () -> pickUp(id)));
+        if (!fromRow) items.add(new Views.Item(R.drawable.ms_block, "Remove from All apps", () -> hide(a)));
+        items.add(new Views.Item(R.drawable.ms_info, "App info", () -> {
             play(Sounds.SELECT);
             if (!act.open(apps.info(a.pkg))) toast("App info isn't available");
         }));
@@ -649,6 +675,148 @@ final class Dash extends FrameLayout {
         moved();
     }
 
+    // ---- control center ---------------------------------------------------------------------------------------------------------------
+
+    private boolean ctlOpen;
+    private Bitmap wall;
+    private int backdrops;
+    private final Runnable ctlTimer = this::refreshCtl;
+
+    private void openCtl() {
+        play(Sounds.SELECT);
+        ctlOpen = true;
+        ctl.first();
+        refreshCtl();
+        for (Ctl.Tile t : ctl.tiles) { t.animate().cancel(); t.setTag(null); }
+        focusCtl();
+        ctl.back().animate().cancel();
+        ctl.panel.animate().cancel();
+        ctl.back().setAlpha(0);
+        ctl.panel.setAlpha(0);
+        ctl.panel.setTranslationX(prefs.reduced ? 0 : Ui.px(60));
+        ctl.setVisibility(VISIBLE);
+        backdrop(() -> {
+            anim(ctl.back(), 240, Ui.EASE_OUT).alpha(1).withEndAction(() -> { if (ctlOpen) track.setVisibility(INVISIBLE); }).start();   // covered now
+            anim(ctl.panel, 360, Ui.SLIDE).alpha(1).translationX(0).withLayer().start();
+        });
+    }
+
+    /** A small picture of the home screen as it is now, blurred and dimmed off the main thread. */
+    private void backdrop(Runnable ready) {
+        int n = ++backdrops;
+        Bitmap b = Bitmap.createBitmap(480, 270, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        if (wall != null) c.drawBitmap(wall, null, new Rect(0, 0, 480, 270), new Paint(Paint.FILTER_BITMAP_FLAG));
+        c.scale(480 / (1920 * Ui.s), 270 / (1080 * Ui.s));
+        track.draw(c);
+        work.execute(() -> {
+            Bitmap done = Wall.blurred(b, Ctl.BLUR, Ctl.DIM, 0x06080C);
+            ui.post(() -> {
+                if (n != backdrops || !ctlOpen) return;                 // closed, or a newer one is coming
+                ctl.backdrop(done);
+                if (ready != null) ready.run();
+            });
+        });
+    }
+
+    private void closeCtl(boolean sound) {
+        ctlOpen = false;
+        backdrops++;
+        ui.removeCallbacks(ctlTimer);
+        if (screen() == MAIN) track.setVisibility(VISIBLE);
+        anim(ctl.back(), 200, Ui.EASE_OUT).alpha(0).withEndAction(() -> { if (!ctlOpen) { ctl.setVisibility(INVISIBLE); ctl.backdrop(null); } }).start();
+        anim(ctl.panel, 200, Ui.EASE_OUT).alpha(0).translationX(prefs.reduced ? 0 : Ui.px(60)).withLayer().start();
+        if (sound) play(Sounds.BACK);
+        focus();
+    }
+
+    private void focusCtl() {
+        for (Ctl.Tile t : ctl.tiles) {
+            boolean on = t == ctl.focused();
+            t.focus(on);
+            float k = on && !prefs.reduced ? 1.04f : 1;
+            if (t.getTag() instanceof Float && (Float) t.getTag() == k) continue;
+            t.setTag(k);
+            anim(t, 160, Ui.EASE_OUT).scaleX(k).scaleY(k).withLayer().start();
+        }
+    }
+
+    private int volume() { return audio.getStreamVolume(AudioManager.STREAM_MUSIC); }
+    private boolean muted() { return audio.isStreamMute(AudioManager.STREAM_MUSIC); }
+    private void adjust(int how) {
+        try { audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, how, 0); } catch (SecurityException e) { toast("The box doesn't allow that now"); }
+    }
+
+    /** The connected Bluetooth speaker or headphones, or null. The audio system knows it; no Bluetooth permission needed. */
+    private String speaker() {
+        for (AudioDeviceInfo d : audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS))
+            if (d.getType() == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP) return d.getProductName().toString();
+        return null;
+    }
+
+    /** Every second while it's open: the remote's own volume keys go to the box, not to us. */
+    private void refreshCtl() {
+        ui.removeCallbacks(ctlTimer);
+        if (!ctlOpen) return;
+        if (running) ui.postDelayed(ctlTimer, 1000);
+        int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)), v = volume();
+        boolean mute = muted();
+        ctl.tile("volume").set(mute || v == 0 ? R.drawable.ms_mute : R.drawable.ms_vol, "Volume",
+                mute ? "Muted" : Math.round(v * 100f / max) + " %", mute ? Ctl.OFF : Ctl.ON, (float) v / max);
+        String n = network(), bt = speaker();
+        boolean off = n.equals("Offline");
+        ctl.tile("net").set(netIcon(n), off ? "Network" : n, off ? "Offline" : "Connected", off ? Ctl.OFF : Ctl.BLUE, -1);
+        ctl.tile("bluetooth").set(bt == null ? R.drawable.ms_bt : R.drawable.ms_bton, "Bluetooth", bt == null ? "No speaker" : bt, bt == null ? Ctl.OFF : Ctl.ON, -1);
+        ctl.tile("sound").set(R.drawable.ms_note, "Key sounds", onOff(prefs.sound), prefs.sound ? Ctl.ON : Ctl.OFF, -1);
+        ctl.tile("wall").set(R.drawable.ms_wall, "Wallpaper", note("wall"), Ctl.ON, -1);
+        ctl.tile("dash").set(R.drawable.ms_dash, "Dashboard settings", "Clock, greeting, tiles and more", Ctl.OFF, -1);
+    }
+
+    private void ctlKey(int k) {
+        if (k == BACK) { closeCtl(true); return; }
+        String id = ctl.focused().id;
+        if (k == OK) { ctlOk(id); refreshCtl(); return; }
+        if (id.equals("volume") && (k == LEFT || k == RIGHT)) {
+            int before = volume();
+            boolean mute = muted();
+            adjust(k == RIGHT ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER);
+            if (volume() == before && muted() == mute) blocked(); else moved();
+            refreshCtl();
+            return;
+        }
+        if (!ctl.move(k)) { blocked(); return; }
+        focusCtl();
+        moved();
+    }
+
+    private void ctlOk(String id) {
+        switch (id) {
+            case "volume": {
+                boolean was = muted();
+                if (!was) play(Sounds.OFF);
+                adjust(was ? AudioManager.ADJUST_UNMUTE : AudioManager.ADJUST_MUTE);
+                if (was) play(Sounds.ON);
+                break;
+            }
+            case "net":
+                play(Sounds.SELECT);
+                if (!act.open(apps.network())) toast("Network settings aren't available");
+                break;
+            case "bluetooth":                                     // this box has no Bluetooth screen, only one to pair something new
+                play(Sounds.SELECT);
+                if (!act.open(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) && (speaker() != null || !act.open(new Intent().setComponent(
+                        new ComponentName("com.android.tv.settings", "com.android.tv.settings.accessories.AddAccessoryActivity"))))) systemSettings();
+                break;
+            case "dash":
+                closeCtl(false);
+                play(Sounds.SELECT);
+                setAt = 0;
+                push(SETTINGS);
+                break;
+            default: setting(id);                                 // Key sounds and Wallpaper: the same switches as in Dashboard settings
+        }
+    }
+
     // ---- idle dock and messages -----------------------------------------------------------------------------------------------------------
 
     private final Runnable idle = this::hideDock;
@@ -656,7 +824,7 @@ final class Dash extends FrameLayout {
 
     private void hideDock() {
         if (!running) return;
-        if (screen() != MAIN || zone == TILE || menuOpen || moving != null || okHold) { armIdle(); return; }
+        if (screen() != MAIN || zone == TILE || ctlOpen || menuOpen || moving != null || okHold) { armIdle(); return; }
         dockHidden = true;
         float down = Ui.px(BOTTOM - rowY + (contApp == null ? 0 : 36 + cont.high()) + 260);
         anim(dock, 500, Ui.DOCK).translationY(down).start();
@@ -768,66 +936,150 @@ final class Dash extends FrameLayout {
 
     // ---- settings -----------------------------------------------------------------------------------------------------------------------------
 
-    private void buildSettings() {
-        FrameLayout window = Ui.window(Ui.place(settingsPage, new FrameLayout(act), 100, 174, 980, 748), 980, 748);
-        settingsList = new FrameLayout(act);
-        settingsList.setClipChildren(false);
-        String[][] rows = { { "clock", "Clock format" }, { "sound", "Navigation sound" }, { "greet", "Greeting name" }, { "stats", "Stats line" },
-                { "wall", "Wallpaper" }, { "frost", "Frosted glass" }, { "motion", "Reduced motion" }, { "cols", "All apps: tiles per row" },
-                { "order", "Main row order" }, { "home", "Use as Home screen" }, { "library", "App library" }, { "system", "System settings" } };
-        window.addView(settingsList, new LayoutParams(Ui.px(980), Ui.px(rows.length * Views.Setting.STEP + 24)));
-        for (int i = 0; i < rows.length; i++)
-            settings.add(Ui.place(settingsList, new Views.Setting(act, rows[i][0], rows[i][1], 0),
-                    6, 6 + i * Views.Setting.STEP, Views.Setting.W + 12, Views.Setting.H + 12));
-        more = Ui.place(settingsPage, new Views.More(act), 586, 930, 32, 32);
-        statRow("on", "Show under the clock", 0);
-        statRow("cpu", "CPU", R.drawable.ic_cpu);
-        statRow("mem", "Free memory", R.drawable.ic_mem);
-        statRow("storage", "Free storage", R.drawable.ic_storage);
+    // Material 3 Expressive, coloured from the wallpaper (Tone). The same page as in the preview: what the focused
+    // setting does on the left, joined cards in groups on the right.
+
+    private final List<Ui.Label> panelTitles = new ArrayList<>(), heads = new ArrayList<>();
+    private final List<View> panelBacks = new ArrayList<>();
+    private Views.Words settingInfo, statInfo;
+
+    private FrameLayout panel(String title) {
+        FrameLayout p = Ui.place(this, Ui.layer(act), 0, 0, 1920, 1080);
+        p.setVisibility(INVISIBLE);
+        panelBacks.add(Ui.place(p, new View(act), 0, 0, 1920, 1080));
+        Ui.Css css = new Ui.Css(Ui.sans, 60, 0, Color.WHITE);
+        panelTitles.add(Ui.place(p, new Ui.Label(act, css, false), 112, 68 + 38 - css.line / Ui.s / 2, 600, css.line / Ui.s + 4).text(title));
+        return p;
     }
 
-    private void statRow(String id, String name, int icon) {
-        statRows.add(Ui.place(statsPage, new Views.Setting(act, id, name, icon),
-                106, 180 + statRows.size() * Views.Setting.STEP, Views.Setting.W + 12, Views.Setting.H + 12));
+    private void buildSettings() {
+        settingInfo = Ui.place(settingsPage, new Views.Words(act), 112, 168, 560, 300);
+        statInfo = Ui.place(statsPage, new Views.Words(act), 112, 168, 560, 300);
+        settingsList = list(settingsPage, settings, new Object[][] { { "General" },
+                { "clock", "Clock format", R.drawable.ms_clock, Views.Setting.PLAIN }, { "sound", "Navigation sound", R.drawable.ms_note, Views.Setting.SWITCH },
+                { "greet", "Greeting name", R.drawable.ms_greet, Views.Setting.SWITCH }, { "stats", "Stats line", R.drawable.ms_stats, Views.Setting.NEXT },
+                { "Look" }, { "wall", "Wallpaper", R.drawable.ms_wall, Views.Setting.PLAIN }, { "frost", "Frosted glass", R.drawable.ms_frost, Views.Setting.SWITCH },
+                { "motion", "Reduced motion", R.drawable.ms_motion, Views.Setting.SWITCH },
+                { "Apps and Home" }, { "cols", "All apps: tiles per row", R.drawable.ms_cols, Views.Setting.PLAIN }, { "order", "Main row order", R.drawable.ms_swap, Views.Setting.NEXT },
+                { "home", "Use as Home screen", R.drawable.ms_home, Views.Setting.SWITCH }, { "library", "App library", R.drawable.ms_library, Views.Setting.NEXT },
+                { "This box" }, { "system", "System settings", R.drawable.ms_system, Views.Setting.NEXT } });
+        more = Ui.place(settingsPage, new Views.More(act, .8f), 1262, 1022, 44, 44);
+        list(statsPage, statRows, new Object[][] { { "Stats line" }, { "on", "Show under the clock", R.drawable.ms_show, Views.Setting.SWITCH },
+                { "What it shows" }, { "cpu", "CPU", R.drawable.ms_cpu, Views.Setting.SWITCH }, { "mem", "Free memory", R.drawable.ms_mem, Views.Setting.SWITCH },
+                { "storage", "Free storage", R.drawable.ms_storage, Views.Setting.SWITCH } });
+    }
+
+    private static final float LIST = 960;                      // height of the window onto the settings
+    private float listEnd;
+
+    /** rows: { group name } or { id, name, icon, kind }. */
+    private FrameLayout list(FrameLayout page, List<Views.Setting> into, Object[][] rows) {
+        FrameLayout window = Ui.window(Ui.place(page, new FrameLayout(act), 760, 56, Views.Setting.W, LIST), Views.Setting.W, LIST);
+        FrameLayout list = new FrameLayout(act);
+        Ui.Css css = new Ui.Css(Ui.sans, 28, 0, Color.WHITE);
+        float y = 0;
+        for (int i = 0; i < rows.length; i++) {
+            Object[] o = rows[i];
+            if (o.length == 1) {
+                heads.add(Ui.place(list, new Ui.Label(act, css, false), 32, y + 30 - css.line / Ui.s / 2, 900, css.line / Ui.s + 4).text((String) o[0]));
+                y += Views.Setting.HEAD;
+                continue;
+            }
+            boolean last = i == rows.length - 1 || rows[i + 1].length == 1;
+            Views.Setting v = Ui.place(list, new Views.Setting(act, (String) o[0], (String) o[1], (Integer) o[2], (Integer) o[3], rows[i - 1].length == 1, last),
+                    0, y, Views.Setting.W, Views.Setting.H);
+            v.y = y;
+            into.add(v);
+            y += Views.Setting.H + (last ? Views.Setting.FOOT : Views.Setting.GAP);
+        }
+        window.addView(list, new LayoutParams(Ui.px(Views.Setting.W), Ui.px(y)));
+        if (page == settingsPage) listEnd = y;
+        return list;
+    }
+
+    private void recolour() {
+        for (View v : panelBacks) v.setBackgroundColor(204 << 24 | Tone.now.surface & 0xFFFFFF);      // the tint over the wallpaper, 80 %
+        for (Ui.Label l : panelTitles) l.color(Tone.now.text);
+        for (Ui.Label l : heads) l.color(Tone.now.primary);
+        for (Views.Setting v : settings) v.invalidate();
+        for (Views.Setting v : statRows) v.invalidate();
+        settingInfo.invalidate();
+        statInfo.invalidate();
+    }
+
+    /** What the left side of the page says (the same words as INFO in the preview's app.js). */
+    private static String info(String id) {
+        switch (id) {
+            case "clock": return "Follow the box, or always show 24-hour or 12-hour time.";
+            case "sound": return "Soft clicks when you move around and choose something.";
+            case "greet": return "Shows your name in the greeting above the clock.";
+            case "stats": return "Free memory, free storage and CPU under the clock.";
+            case "wall": return "The picture behind everything. The colours of this page follow it.";
+            case "frost": return "Blurs the wallpaper behind the row, buttons and menus.";
+            case "motion": return "Things change at once instead of moving.";
+            case "cols": return "More tiles in a row makes each tile smaller.";
+            case "order": return "Pick up a card on the main row and move it.";
+            case "home": return "The Home button opens this dashboard. Off brings Google TV back.";
+            case "library": return "Every installed app. Put one back in All apps, or remove it.";
+            case "system": return "Network, sound, accounts and everything else on the box.";
+            case "on": return "One small line under the clock. It refreshes only while the dashboard is on screen.";
+            case "cpu": return "How busy the processor is.";
+            case "mem": return "Memory that apps can still use.";
+            default: return "Space left for apps and their data.";
+        }
     }
 
     private static String onOff(boolean b) { return b ? "On" : "Off"; }
     private boolean use24() { return prefs.clock.equals("system") ? DateFormat.is24HourFormat(act) : prefs.clock.equals("24"); }
 
     private void applyPrefs() {
-        for (Views.Setting v : settings) v.value(value(v.id), false);
+        Views.Setting.still = prefs.reduced;
+        for (Views.Setting v : settings) v.value(note(v.id), on(v.id), false);
         boolean noCpu = noCpu();
         for (Views.Setting v : statRows) {
-            boolean cpu = v.id.equals("cpu");
-            v.value(cpu && noCpu ? "Not available on this box" : onOff(v.id.equals("on") ? prefs.stats
-                    : cpu ? prefs.statCpu : v.id.equals("mem") ? prefs.statMem : prefs.statStorage), cpu && noCpu);
+            boolean no = noCpu && v.id.equals("cpu");
+            v.value(no ? "Not available on this box" : "", !no && on(v.id), no);
         }
         tick();
         readStats();
         wallpaper();
     }
 
-    private String value(String id) {
+    /** Whether a settings switch is on. */
+    private boolean on(String id) {
         switch (id) {
-            case "clock": return prefs.clock.equals("system") ? "Box setting (" + (use24() ? "24" : "12") + "-hour)" : prefs.clock + "-hour";
-            case "sound": return onOff(prefs.sound);
-            case "greet": return prefs.greet ? prefs.greetName : "Off";
+            case "sound": return prefs.sound;
+            case "greet": return prefs.greet;
+            case "frost": return prefs.frost;
+            case "motion": return prefs.reduced;
+            case "home": return act.homeEntryEnabled();
+            case "on": return prefs.stats;
+            case "cpu": return prefs.statCpu;
+            case "mem": return prefs.statMem;
+            case "storage": return prefs.statStorage;
+            default: return false;
+        }
+    }
+
+    /** The small line under a setting's name; a switch needs none. */
+    private String note(String id) {
+        switch (id) {
+            case "sound": case "frost": case "motion": case "home": return "";
+            case "greet": return prefs.greet ? prefs.greetName : "";
+            case "cols": return prefs.cols + " per row";
+            case "order": return "Move cards";
+            case "library": return prefs.hidden.isEmpty() ? "Add or remove apps" : prefs.hidden.size() + " removed from All apps";
+            case "system": return "Opens the box's own Settings";
+            case "wall": return prefs.wall.equals("glow") ? "Red glow" : prefs.wall.equals("blue") ? "Liquid blue" : "Le Morne";
             case "stats": {
-                if (!prefs.stats) return "Off ›";
+                if (!prefs.stats) return "Off";
                 List<String> on = new ArrayList<>();
                 if (prefs.statCpu) on.add("CPU");
                 if (prefs.statMem) on.add("Memory");
                 if (prefs.statStorage) on.add("Storage");
-                return (on.isEmpty() ? "Nothing chosen" : String.join(", ", on)) + " ›";
+                return (on.isEmpty() ? "Nothing chosen" : String.join(", ", on));
             }
-            case "wall": return prefs.wall.equals("glow") ? "Red glow" : "Liquid blue";
-            case "frost": return onOff(prefs.frost);
-            case "motion": return onOff(prefs.reduced);
-            case "cols": return String.valueOf(prefs.cols);
-            case "order": return "Move cards ›";
-            case "home": return onOff(act.homeEntryEnabled());
-            case "library": return prefs.hidden.isEmpty() ? "Open ›" : prefs.hidden.size() + " removed ›";
-            default: return "Open ›";
+            default: return prefs.clock.equals("system") ? "Box setting (" + (use24() ? "24" : "12") + "-hour)" : prefs.clock + "-hour";
         }
     }
 
@@ -847,7 +1099,7 @@ final class Dash extends FrameLayout {
                 return;
             case "greet": on = prefs.greet = !prefs.greet; break;
             case "stats": play(Sounds.SELECT); statAt = 0; push(STATS); return;
-            case "wall": prefs.wall = prefs.wall.equals("glow") ? "default" : "glow"; break;
+            case "wall": prefs.wall = prefs.wall.equals("default") ? "glow" : prefs.wall.equals("glow") ? "blue" : "default"; break;
             case "frost": on = prefs.frost = !prefs.frost; break;
             case "motion": on = prefs.reduced = !prefs.reduced; glass.w = 0; break;     // the highlight changes size with it
             case "cols": prefs.cols = prefs.cols >= 7 ? 4 : prefs.cols + 1; buildGrid(); break;
@@ -890,19 +1142,22 @@ final class Dash extends FrameLayout {
 
     private String wallShown = "";
     private void wallpaper() {
-        boolean glow = prefs.wall.equals("glow"), frost = prefs.frost;
-        String want = prefs.wall + frost;
+        boolean frost = prefs.frost;
+        String which = prefs.wall, want = which + frost;
         if (want.equals(wallShown)) return;
         wallShown = want;
         work.execute(() -> {
-            Bitmap b = Wall.load(act, glow), blur = frost && b != null ? Wall.blurred(b) : null;
+            Bitmap b = Wall.load(act, which), blur = frost && b != null ? Wall.blurred(b) : null;
+            Tone tone = b == null ? Tone.now : Tone.of(b);
             ui.post(() -> {
                 if (!want.equals(wallShown)) return;                    // changed again meanwhile
                 Wall.setBlur(blur);
                 act.wallpaper(b);
-                for (View v : new View[] { net, set, cont, tray, menu, toast }) v.invalidate();
-                for (View v : settings) v.invalidate();
-                for (View v : statRows) v.invalidate();
+                wall = b;
+                if (ctlOpen) backdrop(null);
+                for (View v : new View[] { net, set, ctlButton, cont, tray, menu, toast }) v.invalidate();
+                Tone.now = tone;
+                recolour();
             });
         });
     }
@@ -924,8 +1179,11 @@ final class Dash extends FrameLayout {
         if (prefs.greet && !prefs.greetName.isEmpty()) hello += ", " + prefs.greetName.toUpperCase(Locale.UK);
         head.time(hello, String.format(Locale.UK, "%d:%02d", c24 ? h : (h + 11) % 12 + 1, m), c24 ? "" : h < 12 ? "AM" : "PM",
                 new SimpleDateFormat("EEEE d MMMM", Locale.UK).format(c.getTime()).toUpperCase(Locale.UK));
+        net.lead(netIcon(network()));
         if (net.text(network()) || net.getWidth() <= Ui.px(10)) placePills();
     }
+
+    private static int netIcon(String n) { return n.equals("Wi-Fi") ? R.drawable.ms_wifi : n.equals("Offline") ? R.drawable.ms_offline : R.drawable.ms_eth; }
 
     /** Ethernet, Wi-Fi or Offline (a Wi-Fi network's name would need the location permission). */
     private String network() {
@@ -966,18 +1224,18 @@ final class Dash extends FrameLayout {
         boolean before = noCpu();
         statReads++;
         if (cpu >= 0) cpuSeen = true;
-        if (before != noCpu()) for (Views.Setting v : statRows) if (v.id.equals("cpu")) v.value("Not available on this box", true);
+        if (before != noCpu()) for (Views.Setting v : statRows) if (v.id.equals("cpu")) v.value("Not available on this box", false, true);
         if (!prefs.stats) return;
         List<Drawable> icons = new ArrayList<>();
         List<String> text = new ArrayList<>();
-        if (prefs.statCpu && cpu >= 0) { icons.add(statIcon(0, R.drawable.ic_cpu)); text.add("CPU " + cpu + "%"); }
-        if (prefs.statMem) { icons.add(statIcon(1, R.drawable.ic_mem)); text.add(mb + " MB free"); }
-        if (prefs.statStorage && gb >= 0) { icons.add(statIcon(2, R.drawable.ic_storage)); text.add(String.format(Locale.UK, "%.1f GB free", gb)); }
+        if (prefs.statCpu && cpu >= 0) { icons.add(statIcon(0, R.drawable.ms_cpu)); text.add("CPU " + cpu + "%"); }
+        if (prefs.statMem) { icons.add(statIcon(1, R.drawable.ms_mem)); text.add(mb + " MB free"); }
+        if (prefs.statStorage && gb >= 0) { icons.add(statIcon(2, R.drawable.ms_storage)); text.add(String.format(Locale.UK, "%.1f GB free", gb)); }
         head.stats(icons.toArray(new Drawable[0]), text.toArray(new String[0]));
     }
 
     private Drawable statIcon(int i, int res) {
-        if (statIcons[i] == null) { statIcons[i] = act.getDrawable(res).mutate(); statIcons[i].setTint(Ui.white(.78f)); }
+        if (statIcons[i] == null) { statIcons[i] = act.getDrawable(res).mutate(); statIcons[i].setTint(Ui.white(.9f)); }
         return statIcons[i];
     }
 
@@ -1004,6 +1262,7 @@ final class Dash extends FrameLayout {
         tickAgain();
         if (screen() == MAIN) placeContinue();                          // the app just left is now the one to continue
         focus();
+        if (ctlOpen) refreshCtl();
         applyPrefs();                                                   // the box's 12/24-hour setting may have changed
         ui.postDelayed(this::loadApps, appsSeen == null ? 400 : 50);
     }
@@ -1016,6 +1275,7 @@ final class Dash extends FrameLayout {
         ui.removeCallbacks(idle);
         ui.removeCallbacks(ticker);
         ui.removeCallbacks(statTimer);
+        ui.removeCallbacks(ctlTimer);
         sounds.rest();
     }
 
@@ -1025,9 +1285,10 @@ final class Dash extends FrameLayout {
         for (Apps.App a : row) r.add(a.id);
         for (Apps.App a : tiles) t.add(a.id);
         return "MYT screen=" + new String[] { "main", "settings", "stats", "library" }[screen()]
-                + " zone=" + new String[] { "net", "set", "cont", "card", "tile" }[zone] + " card=" + card + " tile=" + tile
+                + " zone=" + new String[] { "net", "set", "cont", "card", "tile", "ctl" }[zone] + " card=" + card + " tile=" + tile
                 + " setting=" + settings.get(setAt).id + " stat=" + statRows.get(statAt).id + " lib=" + libAt
                 + " menu=" + (menuOpen ? menu.item().label.replace(' ', '_') : "-") + " moving=" + (moving == null ? "-" : moving)
+                + " ctl=" + (ctlOpen ? ctl.focused().id : "-") + " vol=" + volume() + (muted() ? "m" : "")
                 + " dock=" + (dockHidden ? "hidden" : "shown") + " cont=" + (contApp == null ? "-" : contApp.id)
                 + " toast=" + (toast.getVisibility() == VISIBLE ? toast.shown().replace(' ', '_') : "-")
                 + " row=" + String.join(",", r) + " tiles=" + String.join(",", t) + " gone=" + String.join(",", prefs.hidden.keySet())

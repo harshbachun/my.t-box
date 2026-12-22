@@ -4,7 +4,7 @@ A home screen for the my.t Android TV box (HE2704, Android 8), and a phone remot
 
 | Folder | What it is |
 |---|---|
-| `Projects/native/` | The dashboard for the TV, 3.1: plain Java, no WebView, no libraries, no internet permission |
+| `Projects/native/` | The dashboard for the TV, 3.4: plain Java, no WebView, no libraries, no internet permission |
 | `Projects/mockup/` | The same dashboard as an interactive browser preview, where the design is worked out |
 | `Projects/phone-remote/` | my.t Remote 1.1: an Android app and home-screen widget that press the box's keys over network ADB |
 | `tools/native-shot.ps1` | Builds the dashboard, installs it on an emulator and takes a picture |
@@ -31,10 +31,12 @@ powershell -File Projects\phone-remote\build.ps1
 
 ## Left out
 
-- **App logos.** The cards for my.t, YouTube, Netflix and Apple TV show a letter instead. To use pictures, add `myt.png`, `youtube.png`, `netflix.webp` and `appletv.png` to `Projects/native/assets/apps/` and `Projects/mockup/assets/apps/`.
+- **App logos.** The cards for my.t, YouTube, Netflix and Apple TV show a letter instead. To use pictures, add `myt-card.png`, `youtube.png`, `netflix-card.png` and `appletv.png` to `Projects/native/assets/apps/` and `Projects/mockup/assets/apps/`.
+- **The wallpaper photo.** `le-morne.jpg` here is a plain generated picture. Put your own photo in its place in `Projects/mockup/assets/backgrounds/`, then run `python Projects/native/make-wall.py`.
 - **Built APKs.**
 
 ## Credits
 
 - Layout inspired by [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (MIT). No code was copied.
 - Fonts: Outfit and JetBrains Mono, SIL Open Font License; the texts are next to the font files.
+- Icons: Material Symbols Rounded by Google, Apache License 2.0.

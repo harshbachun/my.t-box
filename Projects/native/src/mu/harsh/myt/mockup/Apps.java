@@ -45,9 +45,9 @@ final class Apps {
     Apps(Context c) {
         ctx = c.getApplicationContext();
         pm = ctx.getPackageManager();
-        builtIn.add(new App("myt", "my.t Live TV", MYT_PKG, Art.asset(ctx, "apps/myt.png", false, "m"), null));
+        builtIn.add(new App("myt", "my.t Live TV", MYT_PKG, Art.asset(ctx, "apps/myt-card.png", false, "m"), null));
         builtIn.add(new App("youtube", "YouTube", "com.google.android.youtube.tv", Art.asset(ctx, "apps/youtube.png", false, "Y"), null));
-        builtIn.add(new App("netflix", "Netflix", "com.netflix.mediaclient", Art.asset(ctx, "apps/netflix.webp", true, "N"), null));
+        builtIn.add(new App("netflix", "Netflix", "com.netflix.mediaclient", Art.asset(ctx, "apps/netflix-card.png", false, "N"), null));
         builtIn.add(new App("appletv", "Apple TV", "com.apple.atve.androidtv.appletv", Art.asset(ctx, "apps/appletv.png", false, "A"), null));
     }
 

@@ -1,7 +1,7 @@
 """Checks the dashboard's behaviour on an Android EMULATOR with real key presses, reading its state line
 (dumpsys activity mu.harsh.myt.mockup). It clears the app's settings, so it refuses anything but an emulator.
 
-Usage: test-emulator.py [nav launch menu move pins library settings home crash] [idle] [rescue]   (default: the first group)
+Usage: test-emulator.py [nav launch menu control move pins library settings home crash] [idle] [rescue]   (default: the first group)
 Needs the stand-in apps (YouTube, Netflix, my.t, Google TV, test.appNN) that were made for these tests.
 """
 import os
@@ -99,8 +99,9 @@ def nav():
     keys('L'); check('no wrap left', card='myt')
     keys('R R R R'); check('no wrap right', card='appletv')
     keys('U'); check('up', zone='set')
-    keys('U R'); check('edges', zone='set')
-    keys('L L'); check('net', zone='net')
+    keys('U R'); check('control center button', zone='ctl')
+    keys('U R'); check('edges', zone='ctl'); keys('L'); check('back to settings', zone='set')
+    keys('L'); check('net', zone='net')
     keys('R D'); check('down to the last card', zone='card', card='appletv')
     keys('D'); check('drawer keeps the column', zone='tile', tile=3)
     keys('R'); check('row end', tile=3)
@@ -141,6 +142,24 @@ def menu():
     keys('D'); check('hide item', menu='Remove_from_All_apps')
     keys('B B'); check('back twice', menu='-', zone='card')
     keys('hold OK'); ok('Open in the menu', wait(lambda: front() == 'com.google.android.youtube.tv'))
+
+
+def control():
+    start()
+    keys('U R OK'); check('opens', ctl='volume', screen='main')
+    run('input keyevent 24 24 24'); time.sleep(1.2)      # room to go down: each run ends one step lower ('volume --set' is ignored)
+    v = int(state()['vol'].rstrip('m'))
+    keys('R'); check('louder', vol=v + 1, ctl='volume'); keys('L L'); check('quieter', vol=v - 1)
+    keys('OK'); ok('muted', state()['vol'].endswith('m')); keys('OK'); check('unmuted', vol=v - 1)
+    keys('D'); check('network', ctl='net'); keys('R'); check('bluetooth', ctl='bluetooth'); keys('R'); check('edge', ctl='bluetooth')
+    keys('D'); check('column kept', ctl='wall'); keys('OK'); check('wallpaper', wall='glow'); keys('OK'); check('wallpaper blue', wall='blue'); keys('OK'); check('wallpaper back', wall='default')
+    keys('L OK'); check('sounds off', ctl='sound', sound='false'); keys('OK'); check('sounds on', sound='true')
+    keys('D'); check('last', ctl='dash'); keys('D'); check('end', ctl='dash')
+    keys('OK'); check('dashboard settings', ctl='-', screen='settings', setting='clock'); keys('B'); check('back on the button', screen='main', zone='ctl')
+    keys('OK B'); check('back closes', ctl='-', zone='ctl')
+    keys('OK D OK'); ok('network settings', wait(lambda: 'settings' in front())); dash(); check('still open', ctl='net')
+    keys('R OK'); ok('bluetooth settings', wait(lambda: front() not in (PKG, ''))); dash(); check('still open too', ctl='bluetooth')
+    keys('B D'); check('to the row', zone='card')
 
 
 def move():
@@ -263,7 +282,7 @@ if __name__ == '__main__':
             and 'ranchu' not in run('getprop ro.hardware'):
         raise SystemExit('not an emulator')
     run('setprop debug.wm.disable_deprecated_target_sdk_dialog 1; logcat -c')      # Android 17's "older version" pop-up
-    for name in sys.argv[1:] or ['nav', 'launch', 'menu', 'move', 'pins', 'library', 'settings', 'home', 'crash']:
+    for name in sys.argv[1:] or ['nav', 'launch', 'menu', 'control', 'move', 'pins', 'library', 'settings', 'home', 'crash']:
         before, t = len(fails), time.time()
         globals()[name]()
         print('%-9s %s  %.0f s' % (name, 'ok' if len(fails) == before else 'FAILED', time.time() - t), flush=True)
