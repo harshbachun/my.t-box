@@ -38,6 +38,9 @@ final class Art {
         this.kind = kind; this.src = src; this.letter = letter; this.glyph = glyph;
     }
 
+    /** The same picture for another place, with its own drawn sizes; null if there is no picture, only a letter. */
+    Art copy() { return kind == Kind.LETTER ? null : new Art(kind, src, letter, glyph); }
+
     static Art banner(Bitmap b) { return new Art(Kind.BANNER, b, null, null); }
     static Art icon(Bitmap b) { return new Art(Kind.ICON, b, null, null); }
     static Art letter(String name) {

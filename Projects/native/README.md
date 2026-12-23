@@ -1,4 +1,4 @@
-# my.t Dashboard 3.5 (native)
+# my.t Dashboard 3.6 (native)
 
 The dashboard as a real Android app: plain Java and Android's own views, no WebView, no libraries. Same package, look and behaviour as 2.2.5. Current state and versions: my.t Dashboard app (private notes). Why and how: Native dashboard plan (private notes).
 

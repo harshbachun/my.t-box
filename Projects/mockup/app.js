@@ -27,6 +27,7 @@
     { label: 'Apple TV', pkg: 'com.apple.atve.androidtv.appletv', art: bannerArt('assets/apps/appletv.png'), action: 'launch:appletv' },
     { label: 'Google Play Store', pkg: 'com.android.vending', art: bannerArt('assets/apps/playstore.webp'), action: 'demo:Google Play Store' },
     { label: 'Live Channels', pkg: 'com.google.android.tv', art: bannerArt('assets/apps/livechannels.png'), action: 'demo:Live Channels' },
+    { label: 'my.t', pkg: 'com.skyworth.tvhomescreenchannels', art: bannerArt('assets/apps/myt-card.png'), action: 'launch:myt' },
     { label: 'Netflix', pkg: 'com.netflix.mediaclient', art: bannerArt('assets/apps/netflix-card.png'), action: 'launch:netflix' },
     { label: 'TrafficWatch', pkg: 'mu.mt.trafficwatchtvapp', art: letterArt('TrafficWatch'), action: 'demo:TrafficWatch' }, // its art can't be read off the box
     { label: 'YouTube', pkg: 'com.google.android.youtube.tv', art: bannerArt('assets/apps/youtube.png'), action: 'launch:youtube' },
@@ -745,7 +746,7 @@
   const THROTTLED = new Set(['move', 'hold', 'edge']);   // repeatable sounds: no machine-gun clicks
 
   // (The Sound palette and its live tuning were removed 2026-11-12: the tuned values above are final.)
-  let actx = null, master = null, noiseBuf = null, lastRepeatAt = 0, holding = false;
+  let actx = null, master = null, noiseBuf = null, lastRepeatAt = -1, holding = false;
   const soundLog = [];
   function audio() {
     if (!actx) {
@@ -767,7 +768,7 @@
     return actx;
   }
   let audioLog = 0;
-  function tone(ac, t, f, a, d, from, g) {
+  function glassNote(ac, t, f, a, d, from, g) {
     const o = ac.createOscillator(); o.type = 'sine';
     o.frequency.setValueAtTime(f * from, t);
     o.frequency.exponentialRampToValueAtTime(f, t + g);
@@ -805,8 +806,8 @@
         n.start(t); n.stop(t + 0.008);
       }
       if (a <= 0) return;
-      tone(ac, t, f, a, d, v.from || 1.04, v.g || 0.01);                              // glass body
-      if (v.p) tone(ac, t, Math.min(f * 2.76, 20000), a * v.p, d * 0.55, v.from || 1.04, v.g || 0.01); // shimmer
+      glassNote(ac, t, f, a, d, v.from || 1.04, v.g || 0.01);                              // glass body
+      if (v.p) glassNote(ac, t, Math.min(f * 2.76, 20000), a * v.p, d * 0.55, v.from || 1.04, v.g || 0.01); // shimmer
     });
   }
   const moved = () => play(holding ? 'hold' : 'move');

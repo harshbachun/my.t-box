@@ -26,6 +26,7 @@ import java.util.Set;
  */
 final class Apps {
     static final String MYT_PKG = "com.skyworth.iptv";
+    private static final String MYT_ROWS = "com.skyworth.tvhomescreenchannels";   // "my.t" in All apps; its own picture is the old logo
     private static final String MYT_ACTION = "com.skyworth.iptv";
 
     static final class App {
@@ -111,9 +112,17 @@ final class Apps {
         return out;
     }
 
+    /** Our own card for an app that has one, so All apps shows the same picture as the main row. */
+    private Art ours(String pkg) {
+        String id = pkg.equals(MYT_PKG) || pkg.equals(MYT_ROWS) ? "myt" : idFor(pkg);
+        App a = builtIn(id);
+        return a == null ? null : a.art.copy();
+    }
+
     private App app(Entry e) {
         String name = String.valueOf(e.ai.loadLabel(pm));
-        Art art;
+        Art art = ours(e.ai.packageName);
+        if (art != null) return new App(e.ai.packageName, name, e.ai.packageName, art, e.launch);
         try {
             Drawable banner = e.ai.loadBanner(pm);
             if (banner == null) banner = e.ai.applicationInfo.loadBanner(pm);
