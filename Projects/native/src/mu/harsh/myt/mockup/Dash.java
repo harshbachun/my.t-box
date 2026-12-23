@@ -58,7 +58,7 @@ final class Dash extends FrameLayout {
     private static final int NET = 0, SET = 1, CONT = 2, CARD = 3, TILE = 4, CTL = 5;
 
     private static final long HOLD_MS = 500, IDLE_MS = 30000, TOAST_MS = 2200, STATS_MS = 3000;
-    private static final int BOTTOM = 924;                      // the main row's lower edge
+    private static final int BOTTOM = 954;                      // the main row's lower edge
 
     private final MainActivity act;
     private final Prefs prefs;
@@ -849,12 +849,14 @@ final class Dash extends FrameLayout {
         toast.text(t);
         toast.setVisibility(VISIBLE);
         for (View v : hints) v.setVisibility(INVISIBLE);
+        name.setVisibility(INVISIBLE);                           // the message takes the place of the selected app's name
         ui.removeCallbacks(toastOff);
         ui.postDelayed(toastOff, TOAST_MS);
     }
     private void hideToast() {
         ui.removeCallbacks(toastOff);
         toast.setVisibility(INVISIBLE);
+        name.setVisibility(VISIBLE);
         for (View v : hints) v.setVisibility(VISIBLE);
     }
 

@@ -20,9 +20,9 @@ final class Prefs {
 
     String clock = "system";                 // system, 24, 12
     boolean sound = true, greet = true, stats = false, statCpu = true, statMem = true, statStorage = true;
-    boolean frost = false, reduced = false;
+    boolean frost = true, reduced = false;
     String greetName = "Guest";
-    String wall = "default";                 // default = Liquid blue, glow = Red glow
+    String wall = "default";                 // default = Le Morne, blue = Liquid blue, glow = Red glow
     int cols = 4;
     final List<String> pins = new ArrayList<>(Arrays.asList("myt", "youtube", "netflix", "appletv"));
     final Map<String, String> hidden = new LinkedHashMap<>();   // package -> name, removed from All apps
@@ -42,7 +42,7 @@ final class Prefs {
             JSONObject o = new JSONObject();
             o.put("clockMode", clock).put("sound", sound).put("greet", greet).put("greetName", greetName)
                     .put("stats", stats).put("statCpu", statCpu).put("statMem", statMem).put("statStorage", statStorage)
-                    .put("wall", wall).put("photo", true).put("frost", frost).put("reducedMotion", reduced).put("cols", cols)
+                    .put("wall", wall).put("photo", true).put("frost", frost).put("glass", true).put("reducedMotion", reduced).put("cols", cols)
                     .put("pins", new JSONArray(pins)).put("hidden", new JSONObject(hidden)).put("lastCard", lastCard);
             if (lastApp != null) o.put("lastApp", lastApp);
             sp.edit().putString("all", o.toString()).apply();
@@ -62,7 +62,8 @@ final class Prefs {
         String w = o.optString("wall");
         // Settings from before the Le Morne photo (3.4) switch to it once; after that your choice stays.
         wall = o.has("photo") && (w.equals("glow") || w.equals("blue")) ? w : "default";
-        frost = o.optBoolean("frost", frost);
+        // Settings from before 3.5 get Frosted glass once; after that your choice stays.
+        frost = !o.has("glass") || o.optBoolean("frost", frost);
         reduced = o.optBoolean("reducedMotion", reduced);
         cols = Math.max(4, Math.min(7, o.optInt("cols", cols)));
         readPins(o.optJSONArray("pins"));

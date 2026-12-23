@@ -59,11 +59,11 @@
 
   const PREF_KEY = 'mytMockupPrefs';
   const prefs = Object.assign(
-    // 2026-11-13 (from the CleanYourTV checklist): greeting name, stats line, wallpaper, frosted glass (off by
+    // 2026-11-13 (from the CleanYourTV checklist): greeting name, stats line, wallpaper, frosted glass (on since 2026-12-23; then off by
     // default), reduced motion (back), tiles per row.
     { clockMode: 'system', sound: true, greet: true, greetName: 'Guest',
       stats: false, statCpu: true, statMem: true, statStorage: true,
-      wall: 'default', frost: false, reducedMotion: false, cols: 4 },
+      wall: 'default', frost: true, reducedMotion: false, cols: 4 },
     safeParse(localStorage.getItem(PREF_KEY)));
 
   const state = {
@@ -1339,6 +1339,8 @@
     if (top() === 'dash') { glassEl.classList.remove('on'); applyFocus(); }   // re-measure the glass at the new scale
   }
   new ResizeObserver(fit).observe(stage);
+
+  localStorage.removeItem('mytRowDown');   // that slider was baked in on 2026-12-23: 30 px, bottom: 126px in style.css
   const fsBtn = $('#fullscreen');
   fsBtn.addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();

@@ -217,7 +217,7 @@ def settings():
     keys('OK D OK D D'); check('stats', stats='true/false/true/true', stat='storage'); keys('D'); check('end', stat='storage')
     keys('OK B'); check('back', screen='settings', setting='stats', stats='true/false/true/false')
     keys('D OK'); check('wall', wall='glow')
-    keys('D OK'); check('frost', frost='true'); keys('OK')
+    keys('D OK'); check('frost', frost='false'); keys('OK')
     keys('D OK'); check('motion', motion='true'); keys('OK')
     keys('D OK OK OK'); check('cols', cols=7); keys('OK'); check('cols wrap', cols=4)
     keys('D OK'); check('order', screen='main', moving='youtube', card='youtube'); keys('B'); check('put down', moving='-')
@@ -229,7 +229,7 @@ def settings():
     keys('D'); check('end of list', setting='system')
     keys('OK'); ok('system settings', wait(lambda: 'settings' in front()))
     dash(); check('still there', screen='settings'); keys('B'); check('main', screen='main', zone='set')
-    start(clear=False); check('all kept', wall='glow', stats='true/false/true/false', cols=4, frost='false')
+    start(clear=False); check('all kept', wall='glow', stats='true/false/true/false', cols=4, frost='true')
 
 
 def be_home():

@@ -4,7 +4,7 @@ A home screen for the my.t Android TV box (HE2704, Android 8), and a phone remot
 
 | Folder | What it is |
 |---|---|
-| `Projects/native/` | The dashboard for the TV, 3.4: plain Java, no WebView, no libraries, no internet permission |
+| `Projects/native/` | The dashboard for the TV, 3.5: plain Java, no WebView, no libraries, no internet permission |
 | `Projects/mockup/` | The same dashboard as an interactive browser preview, where the design is worked out |
 | `Projects/phone-remote/` | my.t Remote 1.1: an Android app and home-screen widget that press the box's keys over network ADB |
 | `tools/native-shot.ps1` | Builds the dashboard, installs it on an emulator and takes a picture |
