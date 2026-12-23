@@ -1,6 +1,8 @@
 # my.t box
 
-A home screen for the my.t Android TV box (HE2704, Android 8), and a phone remote for it. A personal project, not affiliated with Mauritius Telecom, Google, Netflix or Apple; their names belong to them.
+A home screen for the my.t Android TV box (HE2704, Android 8), and a phone remote for it. A personal project, not affiliated with Mauritius Telecom, Google, Netflix or Apple; their names and logos belong to them.
+
+[![The dashboard's home screen](docs/home.jpg)](docs/home.jpg)
 
 | Folder | What it is |
 |---|---|
@@ -39,4 +41,5 @@ powershell -File Projects\phone-remote\build.ps1
 
 - Layout inspired by [CleanYourTV](https://github.com/Gathin23/cleanyourtv) (MIT). No code was copied.
 - Fonts: Outfit and JetBrains Mono, SIL Open Font License; the texts are next to the font files.
+- Wallpaper photo in the screenshot: Le Morne by Xavier Coiffic on [Unsplash](https://unsplash.com/license).
 - Icons: Material Symbols Rounded by Google, Apache License 2.0.
